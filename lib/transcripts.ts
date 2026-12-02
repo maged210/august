@@ -32,6 +32,7 @@ import {
   type TapeCreateInput,
 } from "@/lib/tape";
 import { checkSymbol, type SymbolRefusal } from "@/lib/symbol-check";
+import { judgeTicker } from "@/lib/ticker-audit";
 import {
   rowsUnread,
   storeDown,
@@ -170,6 +171,7 @@ async function gateRowsBySymbol<T extends { symbolNote?: string }>(
   symbolOf: (row: T) => string,
   spokenFor: (symbol: string) => string,
   lane: "idea" | "tape",
+  thesisOf?: (row: T) => string,
 ): Promise<{ kept: T[]; dropped: SymbolDrop[]; flagged: SymbolFlag[] }> {
   const verdicts = await Promise.all(
     rows.map((r) => {
@@ -201,6 +203,19 @@ async function gateRowsBySymbol<T extends { symbolNote?: string }>(
       kept.push({ ...r, symbolNote: v.flag });
       return;
     }
+    // REVIVAL-P1 (the SPCE / CAR fix): with no spoken name, the gate had
+    // nothing to compare and passed the row. The thesis still names the real
+    // subject, so read it. A disagreement FLAGS the row for the owner; it
+    // never deletes it (a thesis can mention a private peer in passing).
+    const spoken = spokenFor(sym.trim().toUpperCase());
+    if (!spoken.trim() && thesisOf) {
+      const j = judgeTicker({ instrument: sym, thesis: thesisOf(r), resolved: true, resolvedName: v.name });
+      if (j.verdict === "private_company" || j.verdict === "name_mismatch") {
+        flagged.push({ instrument: sym, company: "", detail: j.detail, lane });
+        kept.push({ ...r, symbolNote: j.detail });
+        return;
+      }
+    }
     kept.push(r);
   });
   return { kept, dropped, flagged };
@@ -223,7 +238,7 @@ export async function applySymbolGate(
   ideas: IdeaCreateInput[],
   spokenFor: (symbol: string) => string,
 ): Promise<{ ideas: IdeaCreateInput[]; dropped: SymbolDrop[]; flagged: SymbolFlag[] }> {
-  const r = await gateRowsBySymbol(ideas, (i) => i.instrument, spokenFor, "idea");
+  const r = await gateRowsBySymbol(ideas, (i) => i.instrument, spokenFor, "idea", (i) => i.thesis);
   return { ideas: r.kept, dropped: r.dropped, flagged: r.flagged };
 }
 

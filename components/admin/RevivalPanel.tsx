@@ -20,6 +20,15 @@ type RetireRow = {
   patch: Record<string, string>;
 };
 
+type IngestRunRow = {
+  at: number;
+  ran: boolean;
+  reason?: string;
+  usedToday: number;
+  budget: number;
+  videos: { videoId: string; title: string; outcome: string; drafts: number; detail?: string }[];
+};
+
 type Load<T> = { state: "idle" | "loading" | "error" | "done"; data?: T; error?: string };
 
 async function getJson<T>(url: string, headers: Record<string, string>): Promise<T> {
@@ -33,6 +42,7 @@ export default function RevivalPanel({ authHeaders }: { authHeaders: () => Recor
   const [health, setHealth] = useState<Load<{ summary: { line: string }; rows: HealthRow[] }>>({ state: "idle" });
   const [audit, setAudit] = useState<Load<{ checked: number; flagged: number; rows: AuditRow[] }>>({ state: "idle" });
   const [stale, setStale] = useState<Load<{ rows: RetireRow[] }>>({ state: "idle" });
+  const [ingest, setIngest] = useState<Load<{ channels: string[]; budget: number; writes: string; runs: IngestRunRow[] }>>({ state: "idle" });
   const [applied, setApplied] = useState<Record<string, "busy" | "done" | string>>({});
 
   function run<T>(url: string, set: (l: Load<T>) => void) {
@@ -152,6 +162,38 @@ export default function RevivalPanel({ authHeaders }: { authHeaders: () => Recor
               </table>
             </>
           )
+        ) : null}
+      </div>
+      <div className="rev-block">
+        <div className="rev-row">
+          <strong>Ingest log</strong>
+          <button type="button" className="adm-btn" onClick={() => run("/api/admin/ingest", setIngest)}>Show</button>
+        </div>
+        {status(ingest)}
+        {ingest.data ? (
+          <>
+            <p className="adm-hint">
+              {ingest.data.channels.length
+                ? `${ingest.data.channels.length} channel(s) · ${ingest.data.budget} videos a day · drafts only, you approve each one.`
+                : "Off. List YouTube channel ids in INGEST_CHANNELS to turn it on."}
+              {ingest.data.writes !== "on" ? ` This deployment can't run it: ${ingest.data.writes}.` : ""}
+            </p>
+            {ingest.data.runs.length === 0 ? (
+              <p className="adm-empty">No runs yet. It runs once a day after the close.</p>
+            ) : (
+              <table className="rev-table">
+                <tbody>
+                  {ingest.data.runs.map((r) => (
+                    <tr key={r.at}>
+                      <td>{new Date(r.at).toLocaleString()}</td>
+                      <td>{r.videos.length ? `${r.videos.length} video(s), ${r.videos.reduce((n, v) => n + v.drafts, 0)} draft(s)` : "no videos"}</td>
+                      <td>{r.reason ?? r.videos.map((v) => `${v.title || v.videoId}: ${v.outcome.replace("_", " ")}`).join(" · ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
         ) : null}
       </div>
     </section>

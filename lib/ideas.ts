@@ -11,6 +11,7 @@
 // never reach the public wire. A book that can't be read answers as a failure,
 // not as an empty book (readIdeas, DESIGN_LAWS L11).
 
+import type { IdeaOutcome } from "./outcomes";
 import { Redis } from "@upstash/redis";
 import {
   rowsUnread,
@@ -98,6 +99,9 @@ export type Idea = {
   /** INTEGRITY-1 — set only by the daily book pass (server), never by hand;
    *  absent until the first pass sees the idea */
   evaluation?: IdeaEvaluation;
+  /** REVIVAL-P1 — how the call ended (TARGET_HIT / STOPPED / EXPIRED). Set
+   *  once by the daily outcome pass, never by hand, never re-judged. */
+  outcome?: IdeaOutcome;
   /** INTEGRITY-1 — why this row sits in review (side/trigger conflict detail) */
   reviewReason?: string;
   /** fix/ticker-validation — the extractor resolved this symbol but could NOT
@@ -127,6 +131,7 @@ export type PublicIdea = Pick<
   | "riskLevel"
   | "side"
   | "evaluation"
+  | "outcome"
   | "createdAt"
   | "updatedAt"
 >;
@@ -157,6 +162,7 @@ export function toPublicIdea(i: Idea): PublicIdea {
     riskLevel: i.riskLevel,
     ...(i.side ? { side: i.side } : {}),
     ...(i.evaluation ? { evaluation: i.evaluation } : {}),
+    ...(i.outcome ? { outcome: i.outcome } : {}),
     createdAt: i.createdAt,
     updatedAt: i.updatedAt,
   };
@@ -517,6 +523,15 @@ export async function readLiveIdeas(opts?: { kv?: IdeasKv | null }): Promise<Wir
   return wireOk(read.rows.map(toPublicIdea), read.failed);
 }
 
+/** REVIVAL-P1 — the public RECORD: closed calls that carry an outcome, in
+ *  the redacted public shape. A closed row without an outcome (retired by
+ *  hand) is not a graded call and never appears here. */
+export async function readRecordIdeas(opts?: { kv?: IdeasKv | null }): Promise<WireRead<PublicIdea>> {
+  const read = await readIdeas("closed", opts);
+  if (read.state === "unavailable") return read;
+  return wireOk(read.rows.filter((i) => i.outcome).map(toPublicIdea), read.failed);
+}
+
 /** Newest first by createdAt. Optionally filter by status. Empty when the
  *  store is unconfigured or down — kept for the internal callers (the daily
  *  pass, lib/call.ts, lib/desk-snapshot.ts) that already render their own
@@ -607,6 +622,22 @@ export async function setIdeaEvaluation(id: string, evaluation: IdeaEvaluation):
   if (!existing) return false;
   try {
     await redis.set(K.idea(id), JSON.stringify({ ...existing, evaluation }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** REVIVAL-P1 — record how a call ended and close it. Sticky: an idea that
+ *  already carries an outcome is never re-judged. updatedAt is preserved — a
+ *  machine conclusion is not a human statement. */
+export async function closeIdeaWithOutcome(id: string, outcome: IdeaOutcome): Promise<boolean> {
+  const redis = getRedis();
+  if (!redis) return false;
+  const existing = await getIdea(id);
+  if (!existing || existing.outcome) return false;
+  try {
+    await redis.set(K.idea(id), JSON.stringify({ ...existing, status: "closed", outcome }));
     return true;
   } catch {
     return false;

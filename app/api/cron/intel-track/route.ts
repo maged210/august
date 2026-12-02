@@ -28,6 +28,9 @@ import { timingSafeEqual } from "node:crypto";
 import { runCallPass } from "@/lib/call";
 import { flushCallPush, registerCallPush } from "@/lib/call-push";
 import { runBookPass } from "@/lib/ideas-eval";
+import { runIngest } from "@/lib/ingest";
+import { runOutcomePass } from "@/lib/outcome-pass";
+import { writesAllowed, writesOffReason } from "@/lib/write-guard";
 import { runTrackerPass } from "@/lib/intel/trackerStore";
 import { checkRateLimit, getIp, rateLimitedResponse } from "@/lib/ratelimit";
 
@@ -53,6 +56,13 @@ async function handle(req: Request): Promise<Response> {
     return new Response("CRON_SECRET not configured", { status: 503 });
   }
 
+  // REVIVAL-P1: every step below writes. A preview shares the production
+  // database, so the pass refuses to run anywhere writes are off.
+  if (!writesAllowed()) {
+    return Response.json({ ok: false, error: "writes_off", detail: writesOffReason() }, { status: 503 });
+  }
+  const started = Date.now();
+
   const rl = await checkRateLimit("intel-track", getIp(req));
   if (!rl.ok) return rateLimitedResponse(rl.reset);
 
@@ -70,6 +80,14 @@ async function handle(req: Request): Promise<Response> {
     // daily pass: every LIVE idea's stated trigger vs the daily close, stale
     // marking, and conflict demotion to REVIEW. See lib/ideas-eval.ts.
     const book = await runBookPass();
+    // REVIVAL-P1 — outcomes: TRIGGERED calls that reached target or stop, and
+    // calls that aged out, close with a sticky, timestamped result.
+    let outcomes: Awaited<ReturnType<typeof runOutcomePass>> | null = null;
+    try {
+      outcomes = await runOutcomePass();
+    } catch (err) {
+      console.warn("[cron/intel-track] outcome pass skipped:", err instanceof Error ? err.message : err);
+    }
     // THE CALL (feature/the-call) — the same daily pass (22:10 UTC, after
     // Yahoo's bar is final in both EST and EDT) settles today's call against
     // today's close, then generates tomorrow's from the regime state at this
@@ -94,6 +112,14 @@ async function handle(req: Request): Promise<Response> {
     } catch (err) {
       console.warn("[cron/intel-track] call push skipped:", err instanceof Error ? err.message : err);
     }
+    // REVIVAL-P1 — scheduled ingest runs LAST with whatever time is left, so
+    // it can never starve the book, THE CALL or the push. Drafts only.
+    let ingest: Awaited<ReturnType<typeof runIngest>> | null = null;
+    try {
+      ingest = await runIngest(Date.now(), started + 45_000);
+    } catch (err) {
+      console.warn("[cron/intel-track] ingest skipped:", err instanceof Error ? err.message : err);
+    }
     console.log(
       `[cron/intel-track] configured=${result.configured} tracked=${result.tracked.length} quoted=${result.quoted ?? 0} transitions=${result.transitions ?? 0} book=${book.live} bookCounts=${JSON.stringify(book.counts)} review=${book.demotedToReview} call=${call.settled ?? "-"}/${call.generated ?? "-"}`,
     );
@@ -107,6 +133,10 @@ async function handle(req: Request): Promise<Response> {
         transitions: result.transitions ?? 0,
         evicted: result.evicted ?? 0,
         book,
+        outcomes,
+        ingest: ingest
+          ? { ran: ingest.ran, reason: ingest.reason, videos: ingest.videos.length, drafts: ingest.videos.reduce((n, v) => n + v.drafts, 0) }
+          : null,
         call: { settled: call.settled, generated: call.generated },
         push: push ? { recipients: push.recipients, sent: push.sent, pruned: push.pruned, failed: push.failed } : null,
       }),

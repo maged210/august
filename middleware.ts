@@ -27,6 +27,7 @@ import type { NextFetchEvent, NextRequest } from "next/server";
 import type { NextAuthRequest } from "next-auth";
 import { auth, authConfigured } from "@/auth";
 import { isGated } from "@/lib/route-gates";
+import { blockPreviewWrite } from "@/lib/write-guard";
 
 let warnedUnconfigured = false;
 
@@ -45,6 +46,16 @@ const guard = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
 });
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  // REVIVAL-P1: previews share the production database, so a preview is
+  // read-only. Checked first, before auth, for every API route.
+  if (blockPreviewWrite(req.method, req.nextUrl.pathname)) {
+    return NextResponse.json(
+      { error: "preview_read_only", detail: "This preview cannot write to the shared database." },
+      { status: 503 },
+    );
+  }
+  // The auth guard only concerns the gated personal routes.
+  if (!isGated(req.nextUrl.pathname)) return NextResponse.next();
   if (!authConfigured) {
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;
@@ -67,6 +78,8 @@ export default function middleware(req: NextRequest, event: NextFetchEvent) {
 // serve anonymous visitors via per-visitor principals — B1.)
 export const config = {
   matcher: [
-    "/api/push/subscribe/:path*",
+    // REVIVAL-P1: every API route, so the preview read-only check runs;
+    // the auth guard itself still only acts on isGated() paths.
+    "/api/:path*",
   ],
 };
