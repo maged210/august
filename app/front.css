@@ -194,3 +194,14 @@
 .tc-chip { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; color: var(--paper-ink); }
 .tc-empty { margin: 4px 0 8px; color: var(--paper-mute); }
 .tc-earlier { margin-top: 12px; }
+
+/* REVIVAL P5 — phone layout (L8, ≤700px). Movers stack, sector names shrink,
+   the footer wraps, and the idea page clears the switch. */
+@media (max-width: 700px) {
+  .wm-movers { grid-template-columns: minmax(0, 1fr); }
+  .wm-sector { grid-template-columns: minmax(0, 5.5rem) 1fr 3.5rem; }
+  .ti-levels { gap: 6px; }
+  .ti-foot { flex-wrap: wrap; row-gap: 6px; }
+  .ip-page { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
+  .ip-btn { min-height: 44px; }
+}

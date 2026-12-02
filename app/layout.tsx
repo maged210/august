@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Inter, Geist } from "next/font/google";
 import "./globals.css";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const mono = JetBrains_Mono({
   subsets: ["latin"],
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f5f7", // the paper stage (--paper-stage): browser + PWA chrome match the page
+  themeColor: "#030905", // the dark stage (P5 default); ThemeToggle repaints it on a switch to light
   width: "device-width",
   initialScale: 1,
   // No maximumScale — pinch-zoom must stay available (a11y). Inputs are ≥16px,
@@ -79,6 +80,8 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="light"
+      data-tone="dark"
+      style={{ colorScheme: "dark" }}
       className={`${mono.variable} ${sans.variable} ${geist.variable}`}
       suppressHydrationWarning
     >
@@ -90,6 +93,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html:
               "(function(){var d=document.documentElement;" +
+              "try{if(localStorage.getItem('aug-tone')==='light'){d.setAttribute('data-tone','light');d.style.colorScheme='light';}}catch(e){}" +
               "try{['aug-theme','aug-theme-paperdefault','aug-mood','aug-rain-level'].forEach(function(k){localStorage.removeItem(k);});}catch(e){}" +
               // RAIL (UX1) — a persisted collapse must apply before first paint,
               // exactly like the theme, or the sidebar flashes open then slides shut.
@@ -98,7 +102,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        {children}
+        <ThemeToggle />
+      </body>
     </html>
   );
 }

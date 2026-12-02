@@ -5977,3 +5977,67 @@ html.sheet-open .view-panel {
 .rev-ok { color: var(--up, #2e7d32); }
 .rev-unavailable, .rev-not_configured { color: var(--down, #c62828); }
 .rev-not_probed { opacity: .7; }
+
+/* ============================================================================
+   REVIVAL P5 — DARK "MATRIX GREEN", THE DEFAULT (DESIGN_LAWS L1 as amended).
+   <html data-tone="dark"> is server-rendered; the pre-paint script in
+   app/layout.tsx swaps it to "light" when localStorage("aug-tone") says so, and
+   components/ThemeToggle.tsx flips it. Only the PAPER tokens move: every alias
+   (--charcoal, --bone, --steel, --pos …) already reads them through var(), so
+   the whole app follows without a per-surface rule. Palette rebuilt from tag
+   archive/theme-menu (the retired matrix theme). Contrast: ink 15.8:1 and mute
+   7.4:1 on the stage; mute 6.9:1 on a card (AA for body copy).
+   ---------------------------------------------------------------------------- */
+:root[data-tone="dark"] {
+  --paper-stage: #030905;
+  --paper-card: #08110b;
+  --paper-ink: #d8ecd9;
+  --paper-mute: #8aa78f;
+  --paper-hair: rgba(190, 255, 205, 0.11);
+  --paper-rule: rgba(190, 255, 205, 0.065);
+  --paper-up: #3ddc84;
+  --paper-up-rgb: 61 220 132;
+  --paper-down: #ff6b5e;
+  --paper-down-rgb: 255 107 94;
+  --paper-accent: #4ec97a;
+  --paper-accent-rgb: 78 201 122;
+  --paper-warn: #e0b04a;
+  --paper-warn-rgb: 224 176 74;
+  --line-strong: rgba(190, 255, 205, 0.18);
+  --panel: rgba(190, 255, 205, 0.03);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --shadow-3: 0 16px 44px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+:root[data-tone="light"] { color-scheme: light; }
+:root[data-tone="dark"] ::selection { background: rgb(var(--paper-accent-rgb) / 0.3); }
+
+/* The switch — one quiet round button, top right, clear of the notch. */
+.tone-toggle {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-hair);
+  background: var(--paper-card);
+  color: var(--paper-mute);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.tone-toggle:hover { color: var(--paper-ink); border-color: var(--line-strong); }
+.tone-toggle:focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .tone-toggle { transition: none; } }
+
+/* Phone polish (L8, ≤700px): the switch sits below the status bar, and the
+   home cards and idea page keep a 16px gutter with no sideways scroll. */
+@media (max-width: 700px) {
+  .tone-toggle { width: 32px; height: 32px; top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 10px); }
+  html, body { overflow-x: hidden; }
+}

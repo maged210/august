@@ -32,7 +32,7 @@ export default function IdeaChartModule({ selection }: { selection: ChartSelecti
 
   useEffect(() => {
     const mo = new MutationObserver(() => setThemeTick((t) => t + 1));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tone"] });
     return () => mo.disconnect();
   }, []);
 
