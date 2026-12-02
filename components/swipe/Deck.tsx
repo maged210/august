@@ -10,6 +10,7 @@ import type { PublicIdea } from "@/lib/ideas";
 import { readWire } from "@/lib/wire";
 import { cell } from "@/lib/idea-glance";
 import { addSaved, deckOf, parseSaved, ringShare, rrLabel, SAVED_KEY, type DeckCard } from "@/lib/deck";
+import type { Setup } from "@/lib/setups";
 import { PREVIEW_NOTE, readFollows, setFollow } from "@/lib/follow-client";
 
 type Load = { state: "loading" } | { state: "down"; reason: string } | { state: "ok"; cards: DeckCard[] };
@@ -28,17 +29,24 @@ export default function Deck({ onFlow }: { onFlow: () => void }) {
 
   useEffect(() => {
     let live = true;
+    const get = <T,>(url: string, key: string) =>
+      fetch(url, { cache: "no-store" }).then(
+        (res) => res.json().then((b: unknown) => readWire<T>(res, b, key), () => readWire<T>(res, null, key)),
+        () => readWire<T>(null, null, key),
+      );
     const pull = () =>
-      fetch("/api/ideas", { cache: "no-store" })
-        .then(
-          (res) => res.json().then((b: unknown) => readWire<PublicIdea>(res, b, "ideas"), () => readWire<PublicIdea>(res, null, "ideas")),
-          () => readWire<PublicIdea>(null, null, "ideas"),
-        )
-        .then((read) => {
-          if (!live) return;
-          if (read.state === "ok") setLoad({ state: "ok", cards: deckOf(read.rows) });
-          else setLoad((p) => (p.state === "ok" ? p : { state: "down", reason: read.reason }));
+      Promise.all([get<PublicIdea>("/api/ideas", "ideas"), get<Setup>("/api/setups", "rows")]).then(([ideas, setups]) => {
+        if (!live) return;
+        // either half is enough for a deck; both down is the one honest failure
+        if (ideas.state !== "ok" && setups.state !== "ok") {
+          setLoad((p) => (p.state === "ok" ? p : { state: "down", reason: ideas.reason }));
+          return;
+        }
+        setLoad({
+          state: "ok",
+          cards: deckOf(ideas.state === "ok" ? ideas.rows : [], setups.state === "ok" ? setups.rows : []),
         });
+      });
     pull();
     readFollows().then((f) => live && f && setWritable(f.writable));
     return () => {
@@ -226,7 +234,12 @@ function TradeCard({
       <a className="dk-sym" href={`/t/${encodeURIComponent(g.sym)}`}>
         {g.sym}
       </a>
-      <span className={`dk-side dk-side-${g.side.toLowerCase()}`}>{side}</span>
+      <span className="dk-tags">
+        <span className={`dk-side dk-side-${g.side.toLowerCase()}`}>{side}</span>
+        <span className={`dk-kind dk-kind-${card.kind}`} title={card.kind === "screen" ? "Calculated by August's daily breakout and breakdown screen" : "A call from August's desk"}>
+          {card.kind === "screen" ? "Today's screen" : `Call · ${ageOf(card.createdAt)}`}
+        </span>
+      </span>
 
       <div className="dk-ring" style={{ ["--share" as string]: `${Math.round(share * 100)}%` }} aria-label={card.rr != null ? `Reward is ${rrLabel(card.rr)} the risk` : "No full plan yet"}>
         <b>
@@ -253,9 +266,18 @@ function TradeCard({
       ) : null}
 
       <p className="dk-line">{g.line}</p>
-      <a className="dk-more" href={`/ideas/${encodeURIComponent(card.id)}`}>
-        Why this trade
+      {card.kind === "screen" ? (
+        <p className="dk-rule">Levels worked out by a fixed rule, not a call. Not a recommendation.</p>
+      ) : null}
+      <a className="dk-more" href={card.href}>
+        {card.kind === "screen" ? "See the chart" : "Why this trade"}
       </a>
     </article>
   );
+}
+
+/** "today", "yesterday", "3 days ago" */
+function ageOf(ms: number): string {
+  const days = Math.floor((Date.now() - ms) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 }

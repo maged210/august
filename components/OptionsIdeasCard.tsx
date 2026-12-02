@@ -18,6 +18,7 @@
 import DataTag from "@/components/DataTag";
 import Disclaimer from "@/components/Disclaimer";
 import { fmtLevel } from "@/lib/idea-card";
+import { isSetupId } from "@/lib/setups";
 import { degradedLine } from "@/lib/wire";
 import { fmtEtClock, useIntelRead } from "@/lib/use-intel-read";
 import {
@@ -95,7 +96,7 @@ export default function OptionsIdeasCard({
         </>
       ) : rows.length === 0 ? (
         <>
-          <p className="td-meta">No live call qualifies for a defined-risk spread right now.</p>
+          <p className="td-meta">No call or screen setup qualifies for a defined-risk spread right now.</p>
           {skipped.length ? (
             <ul className="td-rows">
               {skipped.slice(0, 3).map((s) => (
@@ -154,7 +155,10 @@ export default function OptionsIdeasCard({
                       {r.rewardRisk.toFixed(2)}.
                     </p>
                     <p className="td-meta">
-                      From the {r.levels.side} call: entry {fmtLevel(r.levels.entry)} → target {fmtLevel(r.levels.target)}, stop{" "}
+                      {isSetupId(r.ideaId)
+                        ? `From today's ${r.levels.side === "long" ? "breakout" : "breakdown"} screen`
+                        : `From the ${r.levels.side} call`}
+                      : entry {fmtLevel(r.levels.entry)} → target {fmtLevel(r.levels.target)}, stop{" "}
                       {fmtLevel(r.levels.stop)}. Chance is an estimate from implied volatility, not a promise.
                     </p>
                   </details>

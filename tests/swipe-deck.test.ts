@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PublicIdea } from "../lib/ideas";
-import { addSaved, cleanTicker, deckOf, parseSaved, removeSaved, rewardRisk, ringShare, rrLabel, SAVED_MAX } from "../lib/deck";
+import { addSaved, cleanTicker, deckOf, FRESH_DAYS, isFresh, parseSaved, removeSaved, rewardRisk, ringShare, rrLabel, SAVED_MAX, setupCard } from "../lib/deck";
+import type { Setup } from "../lib/setups";
+
+const NOW = 10_000_000_000;
+const DAY = 86_400_000;
 
 function idea(over: Partial<PublicIdea> & { id: string }): PublicIdea {
   return {
@@ -12,8 +16,8 @@ function idea(over: Partial<PublicIdea> & { id: string }): PublicIdea {
     stop: "171",
     riskLevel: "medium",
     side: "long",
-    createdAt: 1_000,
-    updatedAt: 1_000,
+    createdAt: NOW - DAY,
+    updatedAt: NOW - DAY,
     ...over,
   } as PublicIdea;
 }
@@ -45,21 +49,21 @@ test("deck: ring share and label", () => {
 
 test("deck: drops closed ideas and duplicates, full plans first, newest first", () => {
   const rows = [
-    idea({ id: "a", createdAt: 1 }),
-    idea({ id: "b", createdAt: 5, stop: undefined }),
-    idea({ id: "c", createdAt: 3 }),
-    idea({ id: "c", createdAt: 3 }),
-    idea({ id: "d", createdAt: 9, outcome: { result: "TARGET_HIT" } as PublicIdea["outcome"] }),
+    idea({ id: "a", createdAt: NOW - 9 }),
+    idea({ id: "b", createdAt: NOW - 5, stop: undefined }),
+    idea({ id: "c", createdAt: NOW - 7 }),
+    idea({ id: "c", createdAt: NOW - 7 }),
+    idea({ id: "d", createdAt: NOW - 1, outcome: { result: "TARGET_HIT" } as PublicIdea["outcome"] }),
   ];
   assert.deepEqual(
-    deckOf(rows).map((c) => c.id),
+    deckOf(rows, [], NOW).map((c) => c.id),
     ["c", "a", "b"],
   );
 });
 
 test("deck: capped", () => {
-  const rows = Array.from({ length: 30 }, (_, i) => idea({ id: `x${i}`, createdAt: i }));
-  assert.equal(deckOf(rows, 5).length, 5);
+  const rows = Array.from({ length: 30 }, (_, i) => idea({ id: `x${i}`, createdAt: NOW - i }));
+  assert.equal(deckOf(rows, [], NOW, 5).length, 5);
 });
 
 test("deck: saved list parses only clean entries", () => {
@@ -90,4 +94,52 @@ test("deck: ticker search accepts tickers and rejects junk", () => {
   assert.equal(cleanTicker("$brk.b"), "BRK.B");
   assert.equal(cleanTicker("not a ticker"), null);
   assert.equal(cleanTicker(""), null);
+});
+
+const setup = (over: Partial<Setup> = {}): Setup => ({
+  id: "setup_AAPL_20261202",
+  sym: "AAPL",
+  side: "long",
+  entry: 200,
+  target: 215,
+  stop: 192,
+  last: 197,
+  distPct: 1.52,
+  asOf: NOW / 1000,
+  ...over,
+});
+
+test("deck: old, stale and quote-suspect calls are not today's trades", () => {
+  assert.equal(isFresh(idea({ id: "a" }), NOW), true);
+  assert.equal(isFresh(idea({ id: "a", createdAt: NOW - (FRESH_DAYS + 1) * DAY }), NOW), false);
+  assert.equal(isFresh(idea({ id: "a", evaluation: { state: "STALE" } as PublicIdea["evaluation"] }), NOW), false);
+  assert.equal(isFresh(idea({ id: "a", evaluation: { state: "QUOTE_SUSPECT" } as PublicIdea["evaluation"] }), NOW), false);
+  assert.equal(isFresh(idea({ id: "a", createdAt: 0 }), NOW), false);
+});
+
+test("deck: a screen setup becomes a full-plan card that links to the ticker", () => {
+  const c = setupCard(setup());
+  assert.equal(c.kind, "screen");
+  assert.equal(c.glance.side, "LONG");
+  assert.deepEqual(c.glance.entry, { level: 200, dir: "above" });
+  near(c.rr, 15 / 8);
+  assert.equal(c.href, "/t/AAPL");
+  assert.match(c.glance.line, /1\.5% under its 20-day high/);
+});
+
+test("deck: stated full plans first, then screens, then partial calls; no ticker twice", () => {
+  const rows = [idea({ id: "full", instrument: "NVDA" }), idea({ id: "part", instrument: "MSFT", stop: undefined })];
+  const cards = deckOf(rows, [setup(), setup({ id: "setup_NVDA_x", sym: "NVDA" })], NOW);
+  assert.deepEqual(
+    cards.map((c) => c.id),
+    ["full", "setup_AAPL_20261202", "part"],
+  );
+});
+
+test("deck: an empty book still deals today's screen", () => {
+  const old = idea({ id: "old", createdAt: NOW - 90 * DAY });
+  assert.deepEqual(
+    deckOf([old], [setup()], NOW).map((c) => c.id),
+    ["setup_AAPL_20261202"],
+  );
 });

@@ -99,6 +99,15 @@ body:has(.swh) .tone-toggle { display: none; }
   will-change: transform;
 }
 .dk-front:active { cursor: grabbing; }
+.dk-front { overflow: hidden; }
+/* short phones (iPhone SE and the like): tighter card so nothing clips */
+@media (max-height: 720px) {
+  .dk-front { padding: 18px 18px 14px; gap: 9px; }
+  .dk-sym { font-size: clamp(2.2rem, 11vw, 2.8rem); }
+  .dk-ring { width: 104px; height: 104px; margin: 2px 0 0; }
+  .dk-ring b { width: 82px; height: 82px; font-size: 1.35rem; }
+  .dk-stage { min-height: 400px; }
+}
 .dk-sym {
   font-family: var(--font-geist), var(--font-sans), sans-serif;
   font-weight: 700;
@@ -109,6 +118,16 @@ body:has(.swh) .tone-toggle { display: none; }
   text-decoration: none;
   align-self: flex-start;
 }
+.dk-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dk-kind {
+  font: 600 0.74rem var(--font-sans), sans-serif;
+  padding: 6px 11px;
+  border-radius: 999px;
+  color: var(--paper-mute);
+  border: 1px solid var(--paper-hair);
+}
+.dk-kind-screen { color: var(--paper-accent); border-color: rgb(var(--paper-accent-rgb) / 0.35); }
+.dk-rule { margin: 0; color: var(--paper-mute); font-size: 0.72rem; line-height: 1.35; text-align: center; }
 .dk-side {
   align-self: flex-start;
   font: 700 0.82rem var(--font-sans), sans-serif;

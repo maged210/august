@@ -9,15 +9,24 @@
 
 import type { PublicIdea } from "./ideas";
 import { glanceOf, type Glance } from "./idea-glance";
+import { fmtLevel } from "./idea-card";
+import type { Setup } from "./setups";
 
 export const DECK_MAX = 12;
+/** a saved call older than this is not "today's" trade (REVIVAL P11) */
+export const FRESH_DAYS = 14;
+const DAY_MS = 86_400_000;
 
 export type DeckCard = {
   id: string;
+  /** "call" — the desk's stated idea; "screen" — today's calculated setup */
+  kind: "call" | "screen";
   glance: Glance;
   /** reward ÷ risk from the stated levels, or null when a level is missing or backwards */
   rr: number | null;
   createdAt: number;
+  /** where "Why this trade" goes */
+  href: string;
 };
 
 /** PURE. Reward ÷ risk from entry, target and stop. LONG wants
@@ -52,9 +61,11 @@ export function rrLabel(rr: number): string {
 }
 
 function rank(c: DeckCard): number {
-  // full plans first, then trades missing a number, then watch-only
-  if (c.glance.side === "WATCH") return 2;
-  return c.rr != null ? 0 : 1;
+  // full plans first (a stated call before a screen), then trades missing a
+  // number, then watch-only
+  if (c.glance.side === "WATCH") return 3;
+  if (c.rr == null) return 2;
+  return c.kind === "call" ? 0 : 1;
 }
 
 function stamp(idea: Pick<PublicIdea, "createdAt">): number {
@@ -62,17 +73,57 @@ function stamp(idea: Pick<PublicIdea, "createdAt">): number {
   return Number.isFinite(t) ? t : 0;
 }
 
-/** PURE. The ideas that become cards: open ones only (no outcome yet), full
- *  trade plans first, newest first inside each group, at most `max`. */
-export function deckOf(ideas: PublicIdea[], max = DECK_MAX): DeckCard[] {
+/** PURE. Is a saved call still one of today's trades? Open (no outcome), not
+ *  gone stale or quote-suspect at the daily pass, and stated in the last
+ *  FRESH_DAYS days. An undated call is not called fresh. */
+export function isFresh(idea: PublicIdea, now: number): boolean {
+  if (!idea || idea.outcome) return false;
+  const st = idea.evaluation?.state;
+  if (st === "STALE" || st === "QUOTE_SUSPECT") return false;
+  const t = stamp(idea);
+  return t > 0 && now - t <= FRESH_DAYS * DAY_MS;
+}
+
+/** PURE. A screen setup as a card. Its line says what it is in plain words. */
+export function setupCard(s: Setup): DeckCard {
+  const side = s.side === "long" ? "LONG" : "SHORT";
+  const dir = s.side === "long" ? "above" : "below";
+  const glance: Glance = {
+    sym: s.sym,
+    side,
+    entry: { level: s.entry, dir },
+    target: s.target,
+    stop: s.stop,
+    line:
+      s.side === "long"
+        ? `${s.distPct.toFixed(1)}% under its 20-day high. Acts on a move above ${fmtLevel(s.entry)}.`
+        : `${s.distPct.toFixed(1)}% over its 20-day low. Acts on a move below ${fmtLevel(s.entry)}.`,
+  };
+  return { id: s.id, kind: "screen", glance, rr: rewardRisk(glance), createdAt: s.asOf * 1000, href: `/t/${encodeURIComponent(s.sym)}` };
+}
+
+/** PURE. The cards: today's open calls and today's screen setups, full plans
+ *  first (a stated call before a screen), newest first inside each group, at
+ *  most `max`. A screen setup for a symbol a fresh call already covers is
+ *  left out so one ticker never shows twice. */
+export function deckOf(ideas: PublicIdea[], setups: Setup[] = [], now: number = Date.now(), max = DECK_MAX): DeckCard[] {
   const cards: DeckCard[] = [];
   const seen = new Set<string>();
+  const syms = new Set<string>();
   for (const idea of ideas) {
-    if (!idea || idea.outcome || seen.has(idea.id)) continue;
+    if (!idea || seen.has(idea.id)) continue;
     if (!idea.instrument || !idea.instrument.trim()) continue;
+    if (!isFresh(idea, now)) continue;
     seen.add(idea.id);
     const glance = glanceOf(idea);
-    cards.push({ id: idea.id, glance, rr: rewardRisk(glance), createdAt: stamp(idea) });
+    syms.add(glance.sym);
+    cards.push({ id: idea.id, kind: "call", glance, rr: rewardRisk(glance), createdAt: stamp(idea), href: `/ideas/${encodeURIComponent(idea.id)}` });
+  }
+  for (const s of setups) {
+    if (!s || seen.has(s.id) || syms.has(s.sym)) continue;
+    seen.add(s.id);
+    syms.add(s.sym);
+    cards.push(setupCard(s));
   }
   cards.sort((a, b) => rank(a) - rank(b) || b.createdAt - a.createdAt);
   return cards.slice(0, Math.max(0, max));

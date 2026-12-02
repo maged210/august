@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { cleanTicker, parseSaved, removeSaved, SAVED_KEY, type SavedCard } from "@/lib/deck";
 import { readFollows } from "@/lib/follow-client";
+import { isSetupId } from "@/lib/setups";
 
 export default function MeTab({ active }: { active: boolean }) {
   const [q, setQ] = useState("");
@@ -84,7 +85,7 @@ export default function MeTab({ active }: { active: boolean }) {
           <ul className="me-list">
             {saved.map((s) => (
               <li key={s.id}>
-                <a href={`/ideas/${encodeURIComponent(s.id)}`}>
+                <a href={isSetupId(s.id) ? `/t/${encodeURIComponent(s.sym)}` : `/ideas/${encodeURIComponent(s.id)}`}>
                   <b>{s.sym}</b>
                   <span className={`me-side me-side-${s.side.toLowerCase()}`}>{s.side === "LONG" ? "Long" : s.side === "SHORT" ? "Short" : "Watch"}</span>
                 </a>

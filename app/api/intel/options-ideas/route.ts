@@ -1,5 +1,8 @@
 import { checkRateLimit, getIp, rateLimitedResponse } from "@/lib/ratelimit";
 import { readLiveIdeas } from "@/lib/ideas";
+import { readSetups } from "@/lib/setups-read";
+import { setupAsIdea } from "@/lib/setups";
+import type { WireRead } from "@/lib/wire";
 import { DISCLAIMER_CALLS } from "@/lib/disclaimer";
 import { wireBody } from "@/lib/wire";
 import { chainSource, getOptionChain } from "@/lib/options-chain";
@@ -13,6 +16,7 @@ import {
   NOT_A_RECOMMENDATION,
   RR_FORMULA,
   buildOptionsIdeas,
+  type IdeaInput,
 } from "@/lib/options-ideas";
 
 // OPTIONS IDEAS (revival/p3-options) — a public read. For each LIVE idea with a
@@ -38,7 +42,11 @@ export async function GET(req: Request): Promise<Response> {
   const rl = await checkRateLimit("bars", getIp(req));
   if (!rl.ok) return rateLimitedResponse(rl.reset);
 
-  const book = await readLiveIdeas();
+  // the desk's live calls first, then today's screen (REVIVAL P11): a screen
+  // setup carries a full entry, target and stop, so it can become a spread
+  // even on a day no stated call does
+  const [ideas, setups] = await Promise.all([readLiveIdeas(), readSetups()]);
+  const book = mergeBooks(ideas, setups.state === "ok" ? setups.rows.map(setupAsIdea) : []);
   const { read, skipped } = await buildOptionsIdeas(book, getOptionChain);
   const { body, status } = wireBody(read, "rows", {
     asOf: new Date().toISOString(),
@@ -52,4 +60,10 @@ export async function GET(req: Request): Promise<Response> {
     disclaimer: DISCLAIMER_CALLS,
   });
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function mergeBooks(ideas: WireRead<IdeaInput>, screen: IdeaInput[]): WireRead<IdeaInput> {
+  if (ideas.state === "ok") return { ...ideas, rows: [...ideas.rows, ...screen] };
+  if (screen.length) return { state: "ok", rows: screen, failed: [{ source: "the desk's calls", reason: ideas.reason }] };
+  return ideas;
 }
