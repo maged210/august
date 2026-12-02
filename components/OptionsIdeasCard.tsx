@@ -1,7 +1,7 @@
 "use client";
 
 // OPTIONS IDEAS (revival/p3-options) — the front-page card: up to three
-// defined-risk debit verticals drawn from the live book, priced off Cboe's
+// defined-risk debit verticals drawn from the live book, priced off a free delayed
 // free DELAYED chain. One td-card, the house paper language (DESIGN_LAWS L1).
 //
 // Self-contained: it fetches GET /api/intel/options-ideas itself. NOT wired
@@ -67,6 +67,7 @@ export default function OptionsIdeasCard({
   const gap = read.state === "ok" ? degradedLine(read.failed) : null;
   const fetchedAt = rows.length ? Math.min(...rows.map((r) => r.chainFetchedAt)) : null;
   const stamp = rows.find((r) => r.chainStamp)?.chainStamp ?? null;
+  const src = read.state === "ok" && typeof read.body.sourceShort === "string" ? read.body.sourceShort : "delayed";
 
   return (
     <section className="td-card op-card" aria-label="Options ideas">
@@ -76,7 +77,7 @@ export default function OptionsIdeasCard({
         </h2>
         {read.state === "ok" ? (
           <span className="td-chips">
-            <DataTag kind="delayed" detail="Cboe" title={stamp ? `Cboe delayed chain · source stamp ${stamp}` : "Cboe delayed chain"} />
+            <DataTag kind="delayed" detail={src} title={stamp ? `${src} delayed chain · source stamp ${stamp}` : `${src} delayed chain`} />
             <DataTag kind="calc" title={CALC_TITLE} />
           </span>
         ) : read.state === "unavailable" ? (
@@ -163,7 +164,7 @@ export default function OptionsIdeasCard({
           </ul>
           {gap ? <p className="td-meta">{gap}</p> : null}
           <p className="op-note">
-            <strong>{NOT_A_RECOMMENDATION}.</strong> Quotes DELAYED (Cboe). Risk, win, payback and chance of profit are
+            <strong>{NOT_A_RECOMMENDATION}.</strong> Quotes DELAYED ({src}). Risk, win, payback and chance of profit are
             CALCULATED per one contract at the natural price; the chance is an estimate from implied volatility.
           </p>
           <Disclaimer block={false} className="aug-disc-card" />

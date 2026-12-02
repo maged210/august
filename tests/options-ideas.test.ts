@@ -303,7 +303,7 @@ test("options book: a partial chain failure serves rows AND names the dead chain
   assert.equal(r.read.state, "ok");
   if (r.read.state !== "ok") return;
   assert.equal(r.read.rows.length, 1);
-  assert.deepEqual(r.read.failed, [{ source: "Cboe · AMD", reason: "Cboe answered HTTP 500" }]);
+  assert.deepEqual(r.read.failed, [{ source: "Options · AMD", reason: "Cboe answered HTTP 500" }]);
 });
 
 test("options book: no qualifying idea is a TRUE empty, with the reasons", async () => {

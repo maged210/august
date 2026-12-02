@@ -21,6 +21,7 @@ export default function UnusualCard({ symbol, limit = 6 }: { symbol?: string; li
   const rows = read.state === "ok" ? read.rows.slice(0, limit) : [];
   const body = read.state === "ok" ? read.body : null;
   const rule = typeof body?.rule === "string" ? body.rule : "";
+  const src = typeof body?.sourceShort === "string" ? body.sourceShort : "delayed";
   const skipped = Array.isArray(body?.skipped) ? (body!.skipped as { symbol: string; reason: string }[]) : [];
 
   return (
@@ -31,7 +32,7 @@ export default function UnusualCard({ symbol, limit = 6 }: { symbol?: string; li
         </h2>
         {read.state === "ok" ? (
           <span className="td-chips">
-            <DataTag kind="delayed" detail="Cboe" title="Cboe delayed chain" />
+            <DataTag kind="delayed" detail={src} title={`${src} delayed chain`} />
             <DataTag kind="calc" title={Array.isArray(body?.formulas) ? (body!.formulas as string[]).join(" · ") : "calculated"} />
           </span>
         ) : null}

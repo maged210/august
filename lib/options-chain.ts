@@ -117,7 +117,7 @@ type CacheEntry = { exp: number; result: ChainResult };
 const cache = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<ChainResult>>();
 
-async function fetchChain(symbol: string): Promise<ChainResult> {
+async function fetchCboeChain(symbol: string): Promise<ChainResult> {
   const at = Date.now();
   let res: Response;
   try {
@@ -143,6 +143,32 @@ async function fetchChain(symbol: string): Promise<ChainResult> {
     return { ok: false, reason: "the chain's answer couldn't be read" };
   }
   return parseCboeChain(body, symbol, at);
+}
+
+// ── the provider switch (REVIVAL P9b) ────────────────────────────────────────
+// Cboe's CDN refuses the Vercel server (HTTP 403), so the owner chose Yahoo's
+// free data for now. OPTIONS_PROVIDER picks the source: "yahoo" (default) or
+// "cboe". A paid real-time feed slots in here as one more case.
+
+export type ChainProvider = "yahoo" | "cboe";
+
+/** PURE. The configured chain source; anything unknown falls back to Yahoo. */
+export function chainProvider(env: Record<string, string | undefined> = process.env): ChainProvider {
+  const v = (env.OPTIONS_PROVIDER ?? "").trim().toLowerCase();
+  return v === "cboe" ? "cboe" : "yahoo";
+}
+
+/** PURE. How a surface names the source: the long name and a short tag. */
+export function chainSource(p: ChainProvider = chainProvider()): { name: string; short: string } {
+  return p === "cboe"
+    ? { name: "Cboe delayed quotes", short: "Cboe" }
+    : { name: "Yahoo Finance delayed quotes", short: "Yahoo" };
+}
+
+async function fetchChain(symbol: string): Promise<ChainResult> {
+  if (chainProvider() === "cboe") return fetchCboeChain(symbol);
+  const { fetchYahooChain } = await import("@/lib/yahoo-options");
+  return fetchYahooChain(symbol);
 }
 
 /** One symbol's delayed chain, cached in-process. Never throws. */

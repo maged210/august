@@ -2,7 +2,7 @@ import { checkRateLimit, getIp, rateLimitedResponse } from "@/lib/ratelimit";
 import { readLiveIdeas } from "@/lib/ideas";
 import { DISCLAIMER_CALLS } from "@/lib/disclaimer";
 import { wireBody } from "@/lib/wire";
-import { getOptionChain } from "@/lib/options-chain";
+import { chainSource, getOptionChain } from "@/lib/options-chain";
 import {
   BREAKEVEN_FORMULA,
   DEBIT_FORMULA,
@@ -11,14 +11,13 @@ import {
   MAX_LOSS_FORMULA,
   MIN_DTE,
   NOT_A_RECOMMENDATION,
-  OPTIONS_SOURCE,
   RR_FORMULA,
   buildOptionsIdeas,
 } from "@/lib/options-ideas";
 
 // OPTIONS IDEAS (revival/p3-options) — a public read. For each LIVE idea with a
 // stated long/short and numeric entry, target and stop: the debit vertical
-// toward the target, priced off Cboe's free DELAYED chain, every figure
+// toward the target, priced off a free DELAYED chain (Yahoo by default, see lib/options-chain), every figure
 // CALCULATED from its quotes. Nothing is written anywhere.
 //
 // ANSWERS (lib/wire, DESIGN_LAWS L11):
@@ -43,7 +42,8 @@ export async function GET(req: Request): Promise<Response> {
   const { read, skipped } = await buildOptionsIdeas(book, getOptionChain);
   const { body, status } = wireBody(read, "rows", {
     asOf: new Date().toISOString(),
-    source: OPTIONS_SOURCE,
+    source: chainSource().name,
+    sourceShort: chainSource().short,
     labels: { quotes: "DELAYED", figures: "CALCULATED" },
     shape: `debit vertical toward the target · nearest expiry ${MIN_DTE}–${MAX_DTE} days out · natural price`,
     formulas: [DEBIT_FORMULA, MAX_LOSS_FORMULA, MAX_GAIN_FORMULA, BREAKEVEN_FORMULA, RR_FORMULA],

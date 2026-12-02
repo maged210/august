@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { checkRateLimit, getIp, rateLimitedResponse } from "@/lib/ratelimit";
+import { chainSource } from "@/lib/options-chain";
 import {
   PREMIUM_FORMULA,
   UNUSUAL_LABEL,
@@ -48,6 +49,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     asOf: new Date(now).toISOString(),
     sourceStamp: stamp,
     source: source.name,
+    sourceShort: chainSource().short,
     label: { quotes: UNUSUAL_LABEL, figures: "CALCULATED" },
     rule: UNUSUAL_RULE,
     formulas: [PREMIUM_FORMULA, "vol/OI = today's volume ÷ open interest"],

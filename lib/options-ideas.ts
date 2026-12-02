@@ -429,7 +429,7 @@ export async function buildOptionsIdeas(
     }
     attempted += 1;
     if (!c.ok) {
-      if (!failed.some((f) => f.source === `Cboe · ${root}`)) failed.push({ source: `Cboe · ${root}`, reason: c.reason });
+      if (!failed.some((f) => f.source === `Options · ${root}`)) failed.push({ source: `Options · ${root}`, reason: c.reason });
       continue;
     }
     answered += 1;

@@ -1,5 +1,5 @@
 // REVIVAL P9 — UNUSUAL OPTIONS ACTIVITY. Contracts trading far more today than
-// they normally hold open, read from the free DELAYED Cboe chain (lib/options-
+// they normally hold open, read from the free DELAYED chain (Yahoo by default) (lib/options-
 // chain). Every row says DELAYED, and every number is either the source's own
 // (volume, open interest, prices) or CALCULATED here (the ratio, the premium).
 //
@@ -11,12 +11,13 @@
 //
 // PURE: scoreUnusual, summarizeActivity, dteOf. The runner fetches.
 
-import { getOptionChain } from "@/lib/options-chain";
+import { chainSource, getOptionChain } from "@/lib/options-chain";
 import type { ChainResult, OptionChain, OptionRight } from "@/lib/options-ideas";
 import { CORE_UNIVERSE } from "@/lib/ai-ideas";
 
 export const UNUSUAL_LABEL = "DELAYED";
-export const UNUSUAL_SOURCE = "Cboe delayed quotes";
+/** the configured chain source's name (Yahoo by default; see lib/options-chain) */
+export const UNUSUAL_SOURCE = chainSource().name;
 export const UNUSUAL_RULE =
   "unusual = today's volume at least 500 contracts and above the open interest, or an estimated premium of $1M or more";
 export const PREMIUM_FORMULA = "estimated premium = volume × mid price × 100 (side unknown on delayed data)";
@@ -147,7 +148,8 @@ export type ActivitySource = {
   chain(symbol: string): Promise<ChainResult>;
 };
 
-/** the free default: Cboe's public delayed chain */
+/** the free default: the configured delayed chain (Yahoo unless OPTIONS_PROVIDER=cboe).
+ *  The export keeps its first name so callers and tests stay put. */
 export const cboeDelayedSource: ActivitySource = {
   name: UNUSUAL_SOURCE,
   label: UNUSUAL_LABEL,

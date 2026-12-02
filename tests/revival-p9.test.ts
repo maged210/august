@@ -237,3 +237,74 @@ test("follows: store round trip and one alert per day", async () => {
 test("news chips open the ticker page for plain tickers", () => {
   assert.equal(chipHref("NVDA"), "/t/NVDA");
 });
+
+// ── P9b: Yahoo as the options source ───────────────────────────────────────
+import { cookiePairs, parseYahooOptions, pickExpiries, yahooStatusCause } from "../lib/yahoo-options";
+import { chainProvider, chainSource } from "../lib/options-chain";
+
+const YBODY = {
+  optionChain: {
+    result: [
+      {
+        underlyingSymbol: "AAPL",
+        expirationDates: [1765497600, 1766102400],
+        quote: { regularMarketPrice: 190.5, regularMarketTime: 1764694800 },
+        options: [
+          {
+            expirationDate: 1765497600,
+            calls: [
+              { contractSymbol: "AAPL251212C00200000", strike: 200, bid: 1.2, ask: 1.3, lastPrice: 1.25, volume: 4200, openInterest: 900, impliedVolatility: 0.31 },
+              { contractSymbol: "AAPL1251212C00200000", strike: 200, bid: 1, ask: 1.1 },
+            ],
+            puts: [{ contractSymbol: "AAPL251212P00180000", strike: 180, bid: 0.8, ask: 0.9 }],
+          },
+        ],
+      },
+    ],
+    error: null,
+  },
+};
+
+test("yahoo: parses standard contracts with volume, OI, IV and the expiry list", () => {
+  const r = parseYahooOptions(YBODY, "aapl");
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.equal(r.quotes.length, 2); // the adjusted AAPL1 root is dropped
+  assert.deepEqual(r.quotes[0], { right: "C", strike: 200, expiry: "2025-12-12", bid: 1.2, ask: 1.3, iv: 0.31, volume: 4200, oi: 900, last: 1.25 });
+  assert.equal(r.quotes[1].right, "P");
+  assert.equal(r.underlying, 190.5);
+  assert.deepEqual(r.expirations, [1765497600, 1766102400]);
+  assert.equal(r.stamp, new Date(1764694800 * 1000).toISOString());
+});
+
+test("yahoo: odd shapes and empty results are named", () => {
+  assert.equal(parseYahooOptions({}, "AAPL").ok, false);
+  const r = parseYahooOptions({ optionChain: { result: [] } }, "ZZZZ");
+  assert.ok(!r.ok && /no options for ZZZZ/.test(r.reason));
+  assert.match(yahooStatusCause(401, "AAPL"), /refused/);
+  assert.match(yahooStatusCause(429, "AAPL"), /rate limited/);
+});
+
+test("yahoo: expiries stay within 120 days, nearest first, slips' window kept", () => {
+  const now = Date.parse("2026-12-02T16:00:00Z");
+  const d = (n: number) => Math.floor(now / 1000) + n * 86_400;
+  const all = [1, 3, 8, 10, 15, 17, 24, 31, 38, 45, 59, 80, 110, 200, 400].map(d);
+  const got = pickExpiries(all, now, 6);
+  assert.equal(got.length, 6);
+  assert.deepEqual(got.slice(0, 3), [d(1), d(3), d(8)]);
+  assert.ok(got.some((e) => e === d(15)));
+  assert.ok(got.every((e) => e <= d(120)));
+  assert.deepEqual(pickExpiries([d(5), d(2)], now), [d(2), d(5)]);
+});
+
+test("yahoo: cookie pairs keep name=value only", () => {
+  assert.equal(cookiePairs(["A3=abc; Domain=.yahoo.com; Path=/", "junk", "B=1; HttpOnly"]), "A3=abc; B=1");
+});
+
+test("the options source defaults to Yahoo and can be switched back", () => {
+  assert.equal(chainProvider({}), "yahoo");
+  assert.equal(chainProvider({ OPTIONS_PROVIDER: "CBOE" }), "cboe");
+  assert.equal(chainProvider({ OPTIONS_PROVIDER: "something" }), "yahoo");
+  assert.equal(chainSource("yahoo").short, "Yahoo");
+  assert.equal(chainSource("cboe").short, "Cboe");
+});
