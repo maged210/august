@@ -80,8 +80,10 @@ Guidance for Claude Code working in this repo.
   could move the live book", not a market-wide list.
 - The theme menu (MATRIX / DARK / LIGHT / GOTHAM), MatrixRain + its rain dial,
   the mood axis, and the orb's night looks — retired feat/v4-2-today (tag
-  `archive/theme-menu` on main is the rebuild point). ONE paper theme; do not
-  reintroduce a theme switcher or a second palette (DESIGN_LAWS L1).
+  `archive/theme-menu` on main is the rebuild point). SUPERSEDED 2026-12-02 by
+  the owner: Default theme is dark (matrix green); light paper is an optional
+  user toggle (DESIGN_LAWS L1). The dark palette and the toggle are rebuilt in
+  the revival's visual phase, from that tag's tokens, fitted to today's cards.
 
 ## Kept deliberately, after being proposed for deletion
 

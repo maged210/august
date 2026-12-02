@@ -9,8 +9,15 @@
 *Amended 2026-09-17 (feat/v4-2-today); replaces TERMINAL LANGUAGE. The terminal
 went paper in v4-1; the front page, app shell, /login and /welcome follow in v4-2.*
 
-One theme. Cool paper ground, white cards with one hairline border and rounded
-corners, ink text — no theme switcher, no second palette. One card per module,
+*Amended 2026-12-02 (revival/p0-hygiene), by the owner's decision: **Default
+theme is dark (matrix green); light paper is an optional user toggle.** Two
+palettes, one switch, dark first. Everything below about cards, spacing, type
+tiers, semantic color and provenance holds in both. The dark palette is built
+in the revival's visual phase from the tokens tagged `archive/theme-menu`;
+until it ships, paper is what renders.*
+
+Cool paper ground, white cards with one hairline border and rounded
+corners, ink text. One card per module,
 real boundaries, generous spacing; each card is carried by one big number or
 one headline, a small label, and at most one accent with one job. Geist sets
 text; mono is for labels, tickers and numbers. Headline, label and body sit on
