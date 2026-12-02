@@ -171,8 +171,8 @@ test("filterByTicker / tickerCounts drive the NewsList filter", () => {
   ]);
 });
 
-test("chipHref: related idea deep link, else the terminal on the symbol", () => {
+test("chipHref: related idea deep link, else the ticker page, else the terminal", () => {
   assert.equal(chipHref("NVDA", "i2"), "/?view=terminal&idea=live%3Ai2");
-  assert.equal(chipHref("NVDA"), "/?view=terminal&ticker=NVDA");
+  assert.equal(chipHref("NVDA"), "/t/NVDA");
   assert.equal(chipHref("BRK.B"), "/?view=terminal&ticker=BRK.B");
 });

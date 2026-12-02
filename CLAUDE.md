@@ -4,6 +4,9 @@ Guidance for Claude Code working in this repo.
 
 ## Standing decisions
 
+- THEME (owner, 2026-12-02): light ("daylight") is the default and main look;
+  dark is an optional toggle only. See DESIGN_LAWS L1.
+
 - **Secrets are written to .env.local, never printed.** Generated keys, tokens,
   and credentials go straight into the env file (and the owner mirrors them to
   Vercel); terminal output gets confirmations only — a printed secret lives in
@@ -82,7 +85,8 @@ Guidance for Claude Code working in this repo.
   the mood axis, and the orb's night looks — retired feat/v4-2-today (tag
   `archive/theme-menu` on main is the rebuild point). SUPERSEDED 2026-12-02 by
   the owner: Default theme is dark (matrix green); light paper is an optional
-  user toggle (DESIGN_LAWS L1). The dark palette and the toggle are rebuilt in
+  user toggle (DESIGN_LAWS L1). SUPERSEDED again 2026-12-02 (P9) by the owner:
+  **Default theme is LIGHT ("daylight"); dark is an optional toggle.** The dark palette and the toggle are rebuilt in
   the revival's visual phase, from that tag's tokens, fitted to today's cards.
 
 ## Kept deliberately, after being proposed for deletion

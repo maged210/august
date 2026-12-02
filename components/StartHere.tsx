@@ -46,7 +46,9 @@ export default function StartHere() {
       ) : null}
       <nav className="sh-jump" aria-label="Jump to">
         <a href="#ideas">Ideas</a>
-        <a href="#options">Options</a>
+        <a href="#flow">Flow</a>
+        <a href="#options">Slips</a>
+        <a href="#congress">Congress</a>
         <a href="#moving">Movers</a>
         <a href="#news">News</a>
       </nav>

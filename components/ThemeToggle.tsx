@@ -1,17 +1,17 @@
 "use client";
-// REVIVAL P5 — the one theme switch (DESIGN_LAWS L1 as amended: dark "matrix
-// green" by default, paper light on request). The choice lives in
+// REVIVAL P9 — the one theme switch (DESIGN_LAWS L1 as amended 2026-12-02:
+// LIGHT "daylight" by default, dark on request). The choice lives in
 // localStorage("aug-tone") and is applied before first paint by the script in
 // app/layout.tsx, so there is no flash; this button only flips it.
 import { useEffect, useState } from "react";
 
 type Tone = "dark" | "light";
 const KEY = "aug-tone";
-const CHROME: Record<Tone, string> = { dark: "#030905", light: "#f4f5f7" };
+const CHROME: Record<Tone, string> = { dark: "#030905", light: "#f6f4ef" };
 
 function current(): Tone {
-  if (typeof document === "undefined") return "dark";
-  return document.documentElement.getAttribute("data-tone") === "light" ? "light" : "dark";
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.getAttribute("data-tone") === "dark" ? "dark" : "light";
 }
 
 export function applyTone(tone: Tone) {
@@ -27,7 +27,7 @@ export function applyTone(tone: Tone) {
 }
 
 export default function ThemeToggle() {
-  const [tone, setTone] = useState<Tone>("dark");
+  const [tone, setTone] = useState<Tone>("light");
   useEffect(() => setTone(current()), []);
   const next: Tone = tone === "dark" ? "light" : "dark";
   return (

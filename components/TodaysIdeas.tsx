@@ -19,7 +19,7 @@ export function ideaHref(id: string): string {
   return `/ideas/${encodeURIComponent(id)}`;
 }
 
-function IdeaTile({ idea, clock, onAsk }: { idea: PublicIdea; clock: number; onAsk?: (q: string) => void }) {
+export function IdeaTile({ idea, clock, onAsk }: { idea: PublicIdea; clock: number; onAsk?: (q: string) => void }) {
   // P5b — THE GLANCE: ticker, side, three numbers, one line, one button. The
   // write-up waits behind "Why" so a phone reads the card in a second.
   const g = glanceOf(idea);

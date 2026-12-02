@@ -9,7 +9,12 @@
 *Amended 2026-09-17 (feat/v4-2-today); replaces TERMINAL LANGUAGE. The terminal
 went paper in v4-1; the front page, app shell, /login and /welcome follow in v4-2.*
 
-*Amended 2026-12-02 (revival/p0-hygiene), by the owner's decision: **Default
+*Amended again 2026-12-02 (revival/build, P9), by the owner's decision: **Default
+theme is LIGHT ("daylight": warm off-white ground, white cards on a soft shadow,
+indigo accent). Dark is an optional user toggle, off unless chosen.** This
+supersedes the dark-first amendment below, which is kept for the record.*
+
+*Earlier amendment 2026-12-02 (revival/p0-hygiene), SUPERSEDED: **Default
 theme is dark (matrix green); light paper is an optional user toggle.** Two
 palettes, one switch, dark first. Everything below about cards, spacing, type
 tiers, semantic color and provenance holds in both. The dark palette is built

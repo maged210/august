@@ -55,6 +55,8 @@ import PitTeaser from "@/components/PitTeaser";
 import TodaysIdeas from "@/components/TodaysIdeas";
 import StartHere from "@/components/StartHere";
 import OptionsIdeasCard from "@/components/OptionsIdeasCard";
+import UnusualCard from "@/components/flow/UnusualCard";
+import CongressCard from "@/components/flow/CongressCard";
 import WhatsMoving from "@/components/WhatsMoving";
 import "@/app/news.css";
 import "@/app/front.css";
@@ -385,9 +387,19 @@ export default function HomeBrief({
         <TodaysIdeas live={live} liveErr={liveErr} clock={clock} onAsk={onAsk} />
       </div>
 
+      {/* REVIVAL-P9 — unusual options activity across the core tickers */}
+      <div id="flow" className="sh-anchor">
+        <UnusualCard />
+      </div>
+
       {/* REVIVAL-P3/P8 — options as slips, built from the live calls */}
       <div id="options" className="sh-anchor">
         <OptionsIdeasCard />
+      </div>
+
+      {/* REVIVAL-P9 — the newest House members' trade reports */}
+      <div id="congress" className="sh-anchor">
+        <CongressCard />
       </div>
 
       {/* WHAT'S MOVING — sectors and the day's movers (REVIVAL-P8: moved up) */}

@@ -221,5 +221,7 @@ export function tickerCounts(rows: readonly { tickers?: readonly string[] }[]): 
  *  symbol. */
 export function chipHref(ticker: string, relatedIdeaId?: string): string {
   if (relatedIdeaId) return `/?view=terminal&idea=${encodeURIComponent(`live:${relatedIdeaId}`)}`;
+  // REVIVAL P9: a plain ticker opens its own page (/t/SYM)
+  if (/^[A-Z]{1,5}$/.test(ticker)) return `/t/${ticker}`;
   return `/?view=terminal&ticker=${encodeURIComponent(ticker)}`;
 }

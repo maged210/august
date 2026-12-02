@@ -1,0 +1,250 @@
+/* ============================================================================
+   REVIVAL P9 — FLOW: unusual options, Congress filings, ticker pages, follow,
+   and the Free / Premium labels. Phone first: one column, big tap targets,
+   numbers in mono. Tokens only (both tones work; light is the default).
+   ---------------------------------------------------------------------------- */
+
+/* Free / Premium — labels only, nothing is gated */
+.tier {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  vertical-align: middle;
+}
+.tier-free {
+  color: var(--paper-up);
+  background: rgb(var(--paper-up-rgb) / 0.1);
+}
+.tier-premium {
+  color: var(--paper-accent);
+  background: rgb(var(--paper-accent-rgb) / 0.1);
+}
+
+/* ── unusual options ───────────────────────────────────────────────────── */
+.uo-list,
+.cg-list,
+.tk-news {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.uo-row {
+  padding: 12px 14px;
+  border-radius: var(--paper-radius-sm);
+  border: 1px solid var(--paper-hair);
+  border-left-width: 4px;
+  background: var(--paper-card);
+}
+.uo-call { border-left-color: var(--paper-up); }
+.uo-put { border-left-color: var(--paper-down); }
+.uo-top {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.uo-sym {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--paper-ink);
+  text-decoration: none;
+}
+a.uo-sym:hover { text-decoration: underline; }
+.uo-kind {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.uo-call .uo-kind { color: var(--paper-up); }
+.uo-put .uo-kind { color: var(--paper-down); }
+.uo-contract {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+  color: var(--paper-mute);
+}
+.uo-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--paper-mute);
+}
+.uo-nums b {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--paper-ink);
+  font-weight: 700;
+}
+.uo-why {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--paper-mute);
+}
+
+/* ── Congress filings ──────────────────────────────────────────────────── */
+.cg-src {
+  font-size: 0.72rem;
+  color: var(--paper-mute);
+}
+.cg-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--paper-rule);
+}
+.cg-row:last-child { border-bottom: 0; }
+.cg-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cg-name {
+  font-weight: 600;
+  color: var(--paper-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cg-dst {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  color: var(--paper-mute);
+}
+.cg-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--paper-mute);
+  flex: 0 0 auto;
+}
+.cg-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--paper-accent-rgb) / 0.35);
+  color: var(--paper-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ── follow ────────────────────────────────────────────────────────────── */
+.fb-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.fb-btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--paper-accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fb-btn.on {
+  background: transparent;
+  color: var(--paper-accent);
+  box-shadow: inset 0 0 0 1.5px var(--paper-accent);
+}
+.fb-btn:disabled { opacity: 0.6; cursor: default; }
+.fb-btn:focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
+.fb-note {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--paper-mute);
+}
+
+/* ── ticker page ───────────────────────────────────────────────────────── */
+.tk-page {
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 48px;
+  background: var(--paper-stage);
+  color: var(--paper-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tk-back {
+  font-size: 0.85rem;
+  color: var(--paper-mute);
+  text-decoration: none;
+}
+.tk-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.tk-sym {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tk-jump {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0;
+  background: var(--paper-stage);
+  scrollbar-width: none;
+}
+.tk-jump::-webkit-scrollbar { display: none; }
+.tk-jump a,
+:root[data-tone="light"] .sh-jump a {
+  flex: 0 0 auto;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-hair);
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.tk-sec { scroll-margin-top: 64px; }
+.tk-news li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--paper-rule);
+}
+.tk-news li:last-child { border-bottom: 0; }
+.tk-news a {
+  color: var(--paper-ink);
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.35;
+}
+.tk-news a:hover { text-decoration: underline; }

@@ -42,6 +42,12 @@ export type OptionQuote = {
   ask: number | null;
   /** implied volatility as a decimal, when the source gave a plausible one */
   iv?: number;
+  /** today's contracts traded, when the source gave it (REVIVAL P9) */
+  volume?: number;
+  /** open interest at the prior close, when the source gave it */
+  oi?: number;
+  /** last trade price, when the source gave one */
+  last?: number;
 };
 
 export type OptionChain = {
