@@ -6042,4 +6042,4 @@ html.sheet-open .view-panel {
   html, body { overflow-x: hidden; }
 }
 /* keep the home header's clock and controls clear of the fixed theme switch */
-.td-top { padding-right: 48px; }
+.home-landing .td-top { padding-right: calc(env(safe-area-inset-right, 0px) + 54px); }
