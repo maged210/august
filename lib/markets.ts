@@ -95,7 +95,16 @@ export type Levels = {
 };
 export type EconEvent = { time: string; title: string; impact: string };
 export type Mover = { sym: string; price: number; chgPct: number };
-export type FlowItem = { sym: string; price: number; chgPct: number; volMult: number };
+/** volume / avgVol ride along (revival/p3-options) so the flow table can show
+ *  the two numbers its multiple is calculated from — additive keys. */
+export type FlowItem = {
+  sym: string;
+  price: number;
+  chgPct: number;
+  volMult: number;
+  volume: number;
+  avgVol: number;
+};
 export type Sector = { name: string; etf: string; chgPct: number };
 export type Macro = { t10y2y: number | null; stress: number | null; fredAvailable: boolean };
 export type Candle = { time: number; open: number; high: number; low: number; close: number; volume?: number };
@@ -465,13 +474,15 @@ async function getEcon(): Promise<EconEvent[]> {
   });
 }
 
-type ScreenQuote = { sym: string; price: number; chgPct: number; volume: number; avgVol: number };
-async function getScreeners(): Promise<{
-  gainers: ScreenQuote[];
-  losers: ScreenQuote[];
-  actives: ScreenQuote[];
-}> {
-  return cached("screeners", 5 * 60_000, async () => {
+export type ScreenQuote = { sym: string; price: number; chgPct: number; volume: number; avgVol: number };
+type Screeners = { gainers: ScreenQuote[]; losers: ScreenQuote[]; actives: ScreenQuote[] };
+async function getScreeners(): Promise<Screeners> {
+  return (await getScreenersEntry()).data;
+}
+/** The screeners WITH the moment they came off the wire (cache hits keep
+ *  their original age — fix/quote-age), for surfaces that print an as-of. */
+async function getScreenersEntry(): Promise<{ data: Screeners; at: number }> {
+  return cachedEntry("screeners", 5 * 60_000, async () => {
     const pull = async (scrId: string): Promise<ScreenQuote[]> => {
       const j = await getJson(
         `https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?count=8&scrIds=${scrId}`,
@@ -568,17 +579,30 @@ export async function getSectors(): Promise<Sector[]> {
 //
 // UPGRADE: to swap in real options flow, replace the body of buildFlow() at your
 // provider — Unusual Whales / FlowAlgo / CBOE LiveVol — and map to FlowItem[].
-function buildFlow(actives: ScreenQuote[]): FlowItem[] {
+export function buildFlow(actives: ScreenQuote[]): FlowItem[] {
   return actives
     .map((a) => ({
       sym: a.sym,
       price: a.price,
       chgPct: a.chgPct,
       volMult: a.avgVol > 0 ? a.volume / a.avgVol : 0,
+      volume: a.volume,
+      avgVol: a.avgVol,
     }))
     .filter((f) => f.volMult > 0)
     .sort((a, b) => b.volMult - a.volMult)
     .slice(0, 7);
+}
+
+/** The flow proxy as one read (revival/p3-options, /api/intel/flow): the rows
+ *  buildFlow derives from Yahoo's most-active screener, plus the moment the
+ *  screener answered. THROWS when the screener didn't answer (and nothing is
+ *  cached) — the route turns that into UNAVAILABLE, never an empty table
+ *  (DESIGN_LAWS L11). `screened` is how many most-actives the screener
+ *  returned, so a surface can say what the table was drawn from. */
+export async function getFlow(): Promise<{ rows: FlowItem[]; asOf: number; screened: number }> {
+  const { data, at } = await getScreenersEntry();
+  return { rows: buildFlow(data.actives), asOf: at, screened: data.actives.length };
 }
 
 // --- price-chart history (for the main chart widget) ----------------------
