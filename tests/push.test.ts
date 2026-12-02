@@ -8,6 +8,7 @@ delete process.env.UPSTASH_REDIS_REST_TOKEN;
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  isDeadSubscription,
   claimPushSubscriptions,
   deleteSubscription,
   dispatch,
@@ -165,6 +166,36 @@ test("dispatch: 404/410 prunes the dead subscription, other errors keep it", asy
   const left = await listAllSubscriptions({ kv });
   assert.equal(left.length, 2); // gone pruned; flaky kept for retry
   assert.ok(!left.some((s: StoredPushSub) => s.sub.endpoint.endsWith("/gone")));
+});
+
+test("dispatch: a 403 VapidPkHashMismatch is permanent and prunes; any other 403 keeps the row", async () => {
+  const kv = fakePushKv();
+  await saveSubscription("v:me", sub("oldkey"), { kv });
+  await saveSubscription("v:me", sub("forbidden"), { kv });
+  const targets = await listAllSubscriptions({ kv });
+  const transport = async (s: PushSub) => {
+    if (s.endpoint.endsWith("/oldkey")) {
+      throw Object.assign(new Error("Received unexpected response code"), {
+        statusCode: 403,
+        body: '{"reason":"VapidPkHashMismatch"}',
+      });
+    }
+    throw Object.assign(new Error("forbidden"), { statusCode: 403, body: "Forbidden" });
+  };
+  const r = await dispatch(targets, { title: "t" }, { kv, transport });
+  assert.deepEqual({ pruned: r.pruned, failed: r.failed }, { pruned: 1, failed: 1 });
+  const left = await listAllSubscriptions({ kv });
+  assert.equal(left.length, 1);
+  assert.ok(left[0].sub.endpoint.endsWith("/forbidden"));
+});
+
+test("isDeadSubscription: Gone and key mismatch only", () => {
+  assert.equal(isDeadSubscription(404, undefined), true);
+  assert.equal(isDeadSubscription(410, ""), true);
+  assert.equal(isDeadSubscription(403, "VapidPkHashMismatch"), true);
+  assert.equal(isDeadSubscription(403, "Forbidden"), false);
+  assert.equal(isDeadSubscription(403, undefined), false);
+  assert.equal(isDeadSubscription(500, "VapidPkHashMismatch"), false);
 });
 
 // --- the body, per state ----------------------------------------------------

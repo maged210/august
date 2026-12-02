@@ -273,8 +273,19 @@ const webpushTransport: PushTransport = async (sub, body) => {
   });
 };
 
-/** The shared dispatch loop: 404/410 (Gone) prunes the subscription from the
- *  v2 store; other errors (400/401/403/413/429/5xx) keep it and are logged. */
+/** A 403 whose body names VapidPkHashMismatch is permanent: the device
+ *  subscribed under a VAPID public key this server no longer signs with (the
+ *  2026-09-02 rotation left every older device here). No retry can ever land,
+ *  so it is pruned like Gone and the header bell re-subscribes the device under
+ *  the current key. Any other 403 is ours to fix and keeps the row. */
+export function isDeadSubscription(code: number | undefined, body: string | undefined): boolean {
+  if (code === 404 || code === 410) return true;
+  return code === 403 && typeof body === "string" && body.includes("VapidPkHashMismatch");
+}
+
+/** The shared dispatch loop: 404/410 (Gone) and a 403 VapidPkHashMismatch
+ *  prune the subscription from the v2 store; other errors
+ *  (400/401/403/413/429/5xx) keep it and are logged. */
 export async function dispatch(
   targets: StoredPushSub[],
   payload: PushPayload,
@@ -292,8 +303,9 @@ export async function dispatch(
         sent++;
       } catch (err) {
         const code = (err as { statusCode?: number })?.statusCode;
-        if (code === 404 || code === 410) {
-          await deleteSubscription(sub.endpoint, opts); // Gone → prune
+        const errBody = (err as { body?: string })?.body;
+        if (isDeadSubscription(code, errBody)) {
+          await deleteSubscription(sub.endpoint, opts); // Gone / key mismatch → prune
           pruned++;
         } else {
           failed++;
