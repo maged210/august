@@ -5966,3 +5966,14 @@ html.sheet-open .view-panel {
 .aug-disc-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 
 
+
+/* REVIVAL P0 — owner checks panel */
+.rev-panel { margin-bottom: 16px; }
+.rev-block { padding: 8px 0; border-top: 1px solid var(--rule, rgba(127,127,127,.25)); }
+.rev-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rev-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.rev-table td { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid var(--rule, rgba(127,127,127,.15)); }
+.rev-state { font-weight: 600; white-space: nowrap; }
+.rev-ok { color: var(--up, #2e7d32); }
+.rev-unavailable, .rev-not_configured { color: var(--down, #c62828); }
+.rev-not_probed { opacity: .7; }

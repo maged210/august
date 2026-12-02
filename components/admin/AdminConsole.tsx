@@ -18,6 +18,7 @@
 // Credentials unchanged (CORE V2): owner session cookie or ADMIN_TOKEN kept
 // tab-scoped in sessionStorage. House rules: real states only, no mock rows.
 
+import RevivalPanel from "./RevivalPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import WidgetState from "@/components/WidgetState";
 import DeskInbox from "@/components/admin/DeskInbox";
@@ -1007,6 +1008,7 @@ export default function AdminConsole() {
     <main className="admin-page">
       <div className="adm-shell">
         <AdminStrip ideas={rows} tape={tapeLive} transcripts={transcripts} inboxLive={inboxLive} />
+        <RevivalPanel authHeaders={authHeaders} />
         {actionError ? (
           <p className="adm-err" role="alert">
             {actionError}
