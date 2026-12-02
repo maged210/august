@@ -7,7 +7,9 @@ import {
   UNUSUAL_RULE,
   activitySource,
   activityUniverse,
+  LEAN_RULE,
   flattenActivity,
+  flowSummary,
   getFeedCache,
   readActivity,
   setFeedCache,
@@ -24,6 +26,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
+/** a few more heavily traded names for the market feed and its bull/bear summary */
+const FEED_EXTRAS = ["AVGO", "NFLX", "PLTR", "INTC"];
+
 export async function GET(req: NextRequest): Promise<Response> {
   const rl = await checkRateLimit("bars", getIp(req));
   if (!rl.ok) return rateLimitedResponse(rl.reset);
@@ -39,7 +44,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 
   const source = activitySource();
-  const symbols = one ? [one] : activityUniverse();
+  const symbols = one ? [one] : activityUniverse(FEED_EXTRAS);
   const reads = await readActivity(symbols, now, source, one ? 8 : 3);
   const rows = flattenActivity(reads, one ? 8 : 20);
   const skipped = reads.filter((r) => !r.ok).map((r) => ({ symbol: r.symbol, reason: (r as { reason: string }).reason }));
@@ -57,6 +62,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     rows,
     skipped,
     summary: summarizeActivity(rows),
+    flowSummary: one ? null : flowSummary(reads),
+    leanRule: LEAN_RULE,
     note: "Side unknown on delayed data: a flagged contract may have been bought or sold.",
   };
   // a feed where every symbol failed is an outage, not a quiet day

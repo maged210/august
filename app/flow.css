@@ -248,3 +248,28 @@ a.uo-sym:hover { text-decoration: underline; }
   line-height: 1.35;
 }
 .tk-news a:hover { text-decoration: underline; }
+
+/* ── bulls vs bears lean (components/flow/FlowSummaryCard) ─────────────── */
+.fs-heads, .fs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fs-heads { margin: 4px 0 6px; }
+.fs-h { font-size: 0.8rem; font-weight: 700; }
+.fs-h-bull { color: var(--paper-up); }
+.fs-h-bear { color: var(--paper-down); text-align: right; }
+.fs-col { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; align-content: start; }
+.fs-row {
+  position: relative; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px;
+  border-radius: 9px; overflow: hidden; color: var(--paper-ink); text-decoration: none;
+  background: rgb(127 127 127 / 0.06);
+}
+.fs-bar { position: absolute; top: 0; bottom: 0; }
+.fs-bull .fs-bar { left: 0; background: linear-gradient(90deg, rgb(var(--paper-up-rgb) / 0.30), rgb(var(--paper-up-rgb) / 0.10)); }
+.fs-bear .fs-row { flex-direction: row-reverse; }
+.fs-bear .fs-bar { right: 0; background: linear-gradient(270deg, rgb(var(--paper-down-rgb) / 0.28), rgb(var(--paper-down-rgb) / 0.08)); }
+.fs-sym, .fs-pct, .fs-amt { position: relative; font-family: var(--font-mono), ui-monospace, monospace; }
+.fs-sym { font-weight: 700; font-size: 0.88rem; }
+.fs-pct { font-size: 0.7rem; color: var(--paper-mute); }
+.fs-amt { font-size: 0.82rem; font-weight: 700; }
+.fs-bull .fs-amt { margin-left: auto; color: var(--paper-up); }
+.fs-bear .fs-amt { margin-right: auto; color: var(--paper-down); }
+.fs-none { font-size: 0.8rem; color: var(--paper-mute); margin: 4px 0; }
+.fs-mixed { margin-top: 8px; }

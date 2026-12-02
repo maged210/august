@@ -1,0 +1,251 @@
+"use client";
+
+// STRATEGY FINDER — "what's the best way to trade my view?" Pick an outlook,
+// a target price and a date; the finder prices every defined-risk shape on
+// the delayed chain and shows the best few, each with its payoff chart.
+// One fetch per ticker (/api/intel/chain); every change after that is
+// instant, computed here by lib/strategy-finder (PURE).
+// HONESTY: quotes DELAYED, every figure CALCULATED, chance is an estimate,
+// "Not a recommendation" in rendered text whenever a trade is shown.
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import DataTag from "@/components/DataTag";
+import PayoffChart from "@/components/PayoffChart";
+import TierTag from "@/components/flow/TierTag";
+import { etDate, fmtDollars, NOT_A_RECOMMENDATION, type OptionChain } from "@/lib/options-ideas";
+import { POP_FORMULA } from "@/lib/payoff";
+import {
+  FINDER_RULES,
+  OUTLOOKS,
+  SHAPE_PLAIN,
+  defaultExpiry,
+  defaultTarget,
+  expiriesOf,
+  findStrategies,
+  type Outlook,
+} from "@/lib/strategy-finder";
+import "@/app/today.css";
+import "@/app/options.css";
+import "@/app/finder.css";
+
+type Load = { state: "idle" } | { state: "pending" } | { state: "down"; reason: string } | { state: "ok"; chain: OptionChain; src: string };
+
+const ICON: Record<Outlook, string> = {
+  "very-bearish": "M6 6l12 12M18 9v9H9",
+  bearish: "M4 8l6 6 4-4 6 6M20 11v5h-5",
+  neutral: "M4 12h14M14 8l4 4-4 4",
+  either: "M4 12h6l9-7M10 12l9 7M15 5h4v4M15 19h4v-4",
+  bullish: "M4 16l6-6 4 4 6-6M15 8h5v5",
+  "very-bullish": "M6 18L18 6M9 6h9v9",
+};
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (iso: string) => {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${MON[m - 1]} ${d}`;
+};
+const usd = (n: number) => (n >= 100 ? `$${n.toFixed(0)}` : `$${n.toFixed(2)}`);
+
+export default function StrategyFinder({ symbol: initial = "SPY", editable = false }: { symbol?: string; editable?: boolean }) {
+  const [symbol, setSymbol] = useState(initial.toUpperCase());
+  const [draft, setDraft] = useState(initial.toUpperCase());
+  const [load, setLoad] = useState<Load>({ state: "idle" });
+  const [outlook, setOutlook] = useState<Outlook>("bullish");
+  const [target, setTarget] = useState("");
+  const [expiry, setExpiry] = useState<string | null>(null);
+  const [tilt, setTilt] = useState(0.5);
+
+  useEffect(() => {
+    let alive = true;
+    setLoad({ state: "pending" });
+    fetch(`/api/intel/chain?symbol=${encodeURIComponent(symbol)}`, { cache: "no-store", signal: AbortSignal.timeout(20_000) })
+      .then(async (res) => {
+        const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        if (!alive) return;
+        if (!res.ok || !body || body.ok !== true || !body.chain) {
+          setLoad({ state: "down", reason: typeof body?.error === "string" ? body.error : "the options chain didn't answer" });
+          return;
+        }
+        const chain = body.chain as OptionChain;
+        setLoad({ state: "ok", chain, src: typeof body.sourceShort === "string" ? body.sourceShort : "delayed" });
+        const ex = defaultExpiry(expiriesOf(chain, etDate(Date.now())));
+        setExpiry(ex?.expiry ?? null);
+        if (chain.underlying) setTarget(String(defaultTarget(chain.underlying, "bullish")));
+        setOutlook("bullish");
+      })
+      .catch(() => alive && setLoad({ state: "down", reason: "the options chain didn't answer in time" }));
+    return () => {
+      alive = false;
+    };
+  }, [symbol]);
+
+  const chain = load.state === "ok" ? load.chain : null;
+  const price = chain?.underlying ?? null;
+  const expiries = useMemo(() => (chain ? expiriesOf(chain, etDate(Date.now())) : []), [chain]);
+  const ex = expiries.find((e) => e.expiry === expiry) ?? null;
+  const t = Number(target);
+  const ideas = useMemo(
+    () => (chain && ex && t > 0 ? findStrategies({ chain, outlook, target: t, expiry: ex.expiry, dte: ex.dte, tilt }) : []),
+    [chain, ex, outlook, t, tilt],
+  );
+
+  const pickOutlook = (o: Outlook) => {
+    setOutlook(o);
+    if (price) setTarget(String(defaultTarget(price, o)));
+  };
+  const move = price && t > 0 ? ((t - price) / price) * 100 : null;
+
+  return (
+    <section className="td-card sf" aria-label="Find a trade">
+      <div className="td-head">
+        <h2 className="td-label">
+          Find a trade <TierTag tier="free" />
+        </h2>
+        {load.state === "ok" ? (
+          <span className="td-chips">
+            <DataTag kind="delayed" detail={load.src} title={`${load.src} delayed chain`} />
+            <DataTag kind="calc" title={`${FINDER_RULES} ${POP_FORMULA}`} />
+          </span>
+        ) : null}
+      </div>
+
+      <div className="sf-sym">
+        {editable ? (
+          <form
+            className="sf-symform"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const s = draft.trim().toUpperCase().replace(/^\$/, "");
+              if (/^[A-Z]{1,5}$/.test(s)) setSymbol(s);
+            }}
+          >
+            <input
+              aria-label="Ticker"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value.toUpperCase())}
+              maxLength={6}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <button type="submit">Go</button>
+          </form>
+        ) : (
+          <span className="sf-tkr">{symbol}</span>
+        )}
+        {price ? <span className="sf-price">{usd(price)}</span> : null}
+      </div>
+
+      {load.state === "pending" ? <p className="td-meta">loading {symbol}&apos;s options…</p> : null}
+      {load.state === "down" ? <p className="td-meta">Can&apos;t read {symbol}&apos;s options right now: {load.reason}.</p> : null}
+
+      {chain && price ? (
+        <>
+          <p className="sf-q">Where do you think {symbol} is going?</p>
+          <div className="sf-outlooks" role="radiogroup" aria-label="Your outlook">
+            {OUTLOOKS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={outlook === o.id}
+                className={`sf-out sf-out-${o.id}${outlook === o.id ? " on" : ""}`}
+                onClick={() => pickOutlook(o.id)}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d={ICON[o.id]} />
+                </svg>
+                <span>{o.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <label className="sf-row">
+            <span>{outlook === "either" ? "Move to about" : "Target price"}</span>
+            <span className="sf-input">
+              $<input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Target price" />
+            </span>
+            {move != null ? <span className={`sf-move ${move > 0 ? "up" : move < 0 ? "down" : ""}`}>{`${move > 0 ? "+" : ""}${move.toFixed(1)}%`}</span> : null}
+          </label>
+
+          <div className="sf-dates" role="radiogroup" aria-label="By when">
+            {expiries.map((e) => (
+              <button
+                key={e.expiry}
+                type="button"
+                role="radio"
+                aria-checked={e.expiry === expiry}
+                className={`sf-date${e.expiry === expiry ? " on" : ""}`}
+                onClick={() => setExpiry(e.expiry)}
+              >
+                <b>{day(e.expiry)}</b>
+                <i>{e.dte}d</i>
+              </button>
+            ))}
+          </div>
+
+          <label className="sf-tilt">
+            <span>Bigger payoff</span>
+            <input type="range" min={0} max={1} step={0.25} value={tilt} onChange={(e) => setTilt(Number(e.target.value))} aria-label="Bigger payoff or better odds" />
+            <span>Better odds</span>
+          </label>
+
+          {ideas.length === 0 ? (
+            <p className="td-meta">
+              No defined-risk trade makes money at that target by {ex ? day(ex.expiry) : "that date"}. Try a further target or a later date.
+            </p>
+          ) : (
+            <ul className="sf-ideas">
+              {ideas.map((i) => (
+                <li key={i.legsText} className="sf-idea">
+                  <div className="sf-idea-top">
+                    <b>{i.name}</b>
+                    <span>{i.legsText}</span>
+                  </div>
+                  <p className="sf-plain">{SHAPE_PLAIN[i.shape]}</p>
+                  <div className="sf-figs">
+                    <div>
+                      <b className="up">{fmtDollars(i.profitAtTarget)}</b>
+                      <i>profit at target</i>
+                    </div>
+                    <div>
+                      <b>{Math.round(i.returnOnRisk * 100)}%</b>
+                      <i>return on risk</i>
+                    </div>
+                    <div title={POP_FORMULA}>
+                      <b>{i.chance != null ? `${Math.round(i.chance * 100)}%` : "—"}</b>
+                      <i>chance of profit</i>
+                    </div>
+                    <div>
+                      <b className="down">{fmtDollars(i.maxLoss)}</b>
+                      <i>max risk</i>
+                    </div>
+                  </div>
+                  <PayoffChart pos={i.pos} price={price} target={t} label={`${symbol} ${i.name}, ${i.legsText}`} />
+                  <p className="sf-cost">
+                    {i.cost >= 0 ? `Costs ${fmtDollars(i.cost)}` : `Pays you ${fmtDollars(-i.cost)} up front`} per contract at the natural price · max gain{" "}
+                    {i.maxGain == null ? "no cap" : fmtDollars(i.maxGain)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <p className="op-note">
+            <strong>{NOT_A_RECOMMENDATION}.</strong> Quotes DELAYED ({load.state === "ok" ? load.src : "delayed"}). Every figure is CALCULATED per one
+            contract at expiry; chance of profit is an estimate from implied volatility, not a promise.
+            {editable ? (
+              <>
+                {" "}
+                <Link className="td-link" href={`/t/${symbol}`}>
+                  More on {symbol}
+                </Link>
+              </>
+            ) : null}
+          </p>
+        </>
+      ) : null}
+    </section>
+  );
+}

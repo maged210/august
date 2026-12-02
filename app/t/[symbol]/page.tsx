@@ -13,6 +13,7 @@ import { bookSymbol, matchTickers } from "@/lib/news-tickers";
 import { normalizeTicker } from "@/lib/follows";
 import { IdeaTile } from "@/components/TodaysIdeas";
 import UnusualCard from "@/components/flow/UnusualCard";
+import StrategyFinder from "@/components/StrategyFinder";
 import FollowButton from "@/components/flow/FollowButton";
 import TierTag from "@/components/flow/TierTag";
 import Disclaimer from "@/components/Disclaimer";
@@ -65,6 +66,7 @@ export default async function TickerPage({ params }: Params) {
         </div>
         <nav className="tk-jump" aria-label="On this page">
           <a href="#ideas">Ideas</a>
+          <a href="#trade">Find a trade</a>
           <a href="#options">Options</a>
           <a href="#news">News</a>
           <a href="#congress">Congress</a>
@@ -89,6 +91,10 @@ export default async function TickerPage({ params }: Params) {
           </ul>
         )}
       </section>
+
+      <div id="trade" className="tk-sec">
+        <StrategyFinder symbol={t} />
+      </div>
 
       <div id="options" className="tk-sec">
         <UnusualCard symbol={t} limit={8} />

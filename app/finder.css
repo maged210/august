@@ -1,0 +1,53 @@
+/* STRATEGY FINDER (components/StrategyFinder) — light paper, phone first. */
+.sf-sym { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; }
+.sf-tkr { font-family: var(--font-mono), ui-monospace, monospace; font-weight: 700; font-size: 1.2rem; }
+.sf-price { font-family: var(--font-mono), ui-monospace, monospace; font-size: 1.2rem; }
+.sf-symform { display: flex; gap: 6px; }
+.sf-symform input {
+  width: 92px; min-height: 40px; padding: 0 10px; border: 1px solid var(--paper-hair); border-radius: 10px;
+  font: 700 1.05rem var(--font-mono), ui-monospace, monospace; text-transform: uppercase; background: var(--paper-card); color: var(--paper-ink);
+}
+.sf-symform button, .sf-date, .sf-out {
+  border: 1px solid var(--paper-hair); background: var(--paper-card); color: var(--paper-ink); border-radius: 10px; cursor: pointer;
+}
+.sf-symform button { min-height: 40px; padding: 0 14px; font-weight: 600; }
+.sf-q { margin: 4px 0 8px; font-weight: 600; font-size: 0.95rem; }
+.sf-outlooks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.sf-out { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; min-height: 58px; font-size: 0.66rem; line-height: 1.1; text-align: center; }
+.sf-out svg { width: 22px; height: 22px; }
+.sf-out-very-bearish, .sf-out-bearish { color: var(--paper-down); }
+.sf-out-bullish, .sf-out-very-bullish { color: var(--paper-up); }
+.sf-out-neutral { color: var(--paper-mute); }
+.sf-out-either { color: var(--paper-accent); }
+.sf-out span { color: var(--paper-ink); }
+.sf-out.on { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; background: rgb(127 127 127 / 0.06); }
+.sf-out-very-bearish.on, .sf-out-bearish.on { background: rgb(var(--paper-down-rgb) / 0.08); }
+.sf-out-bullish.on, .sf-out-very-bullish.on { background: rgb(var(--paper-up-rgb) / 0.08); }
+.sf-out-either.on { background: rgb(var(--paper-accent-rgb) / 0.08); }
+.sf-row { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; font-size: 0.9rem; }
+.sf-input { display: inline-flex; align-items: center; gap: 2px; padding: 0 10px; min-height: 40px; border: 1px solid var(--paper-hair); border-radius: 10px; font-family: var(--font-mono), ui-monospace, monospace; }
+.sf-input input { width: 84px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 1rem; color: var(--paper-ink); }
+.sf-move { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.85rem; color: var(--paper-mute); }
+.sf-move.up { color: var(--paper-up); }
+.sf-move.down { color: var(--paper-down); }
+.sf-dates { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.sf-date { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; padding: 6px 10px; min-height: 44px; }
+.sf-date b { font-size: 0.82rem; }
+.sf-date i { font-style: normal; font-size: 0.66rem; color: var(--paper-mute); }
+.sf-date.on { border-color: var(--paper-accent); background: rgb(var(--paper-accent-rgb) / 0.08); }
+.sf-tilt { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 0.75rem; color: var(--paper-mute); }
+.sf-tilt input { width: 100%; accent-color: var(--paper-accent); min-height: 32px; }
+.sf-ideas { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.sf-idea { border: 1px solid var(--paper-hair); border-radius: 12px; padding: 12px; }
+.sf-idea-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.sf-idea-top b { font-size: 1rem; }
+.sf-idea-top span { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.78rem; color: var(--paper-mute); }
+.sf-plain { margin: 4px 0 8px; font-size: 0.82rem; color: var(--paper-mute); }
+.sf-figs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sf-figs div { display: flex; flex-direction: column; }
+.sf-figs b { font-family: var(--font-mono), ui-monospace, monospace; font-size: 1rem; }
+.sf-figs i { font-style: normal; font-size: 0.66rem; color: var(--paper-mute); line-height: 1.15; }
+.sf-figs .up { color: var(--paper-up); }
+.sf-figs .down { color: var(--paper-down); }
+.sf-cost { margin: 2px 0 0; font-size: 0.75rem; color: var(--paper-mute); }
+@media (max-width: 380px) { .sf-figs { grid-template-columns: repeat(2, 1fr); } .sf-out { font-size: 0.6rem; } }

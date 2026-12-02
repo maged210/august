@@ -294,6 +294,9 @@ export function buildVertical(chain: OptionChain, levels: IdeaLevels, now: numbe
   const qShort = atExp.find((q) => q.strike === kShort)!;
   if (!finite(qLong.ask) || qLong.ask <= 0) return { ok: false, reason: "no ask on the bought leg" };
   if (!finite(qShort.bid) || qShort.bid < 0) return { ok: false, reason: "no bid on the sold leg" };
+  if (qShort.bid === 0 && (!finite(qShort.ask) || qShort.ask === 0)) {
+    return { ok: false, reason: "the sold leg has no market (quoted 0 by 0)" };
+  }
   if (finite(qLong.bid) && qLong.bid > qLong.ask) return { ok: false, reason: "the bought leg's quote is crossed" };
   if (finite(qShort.ask) && qShort.bid > qShort.ask) return { ok: false, reason: "the sold leg's quote is crossed" };
 

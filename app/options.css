@@ -196,3 +196,23 @@
   color: var(--paper-warn);
   background: rgb(var(--paper-warn-rgb) / 0.12);
 }
+
+/* ── payoff chart (components/PayoffChart) ─────────────────────────────── */
+.pf { margin: 8px 0 4px; }
+.pf svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pf-gain { fill: rgb(var(--paper-up-rgb) / 0.16); }
+.pf-loss { fill: rgb(var(--paper-down-rgb) / 0.14); }
+.pf-line-up, .pf-line-down { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.pf-line-up { stroke: var(--paper-up); }
+.pf-line-down { stroke: var(--paper-down); }
+.pf-zero { stroke: var(--paper-hair); stroke-width: 1; }
+.pf-now { stroke: var(--paper-mute); stroke-width: 1; stroke-dasharray: 3 3; }
+.pf-be { stroke: var(--paper-accent); stroke-width: 1.2; }
+.pf-target { stroke: #c98a12; stroke-width: 1.4; }
+.pf-ylab, .pf-xlab { font-size: 9.5px; fill: var(--paper-mute); font-family: var(--font-mono), ui-monospace, monospace; }
+.pf-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.72rem; color: var(--paper-mute); margin-top: 4px; }
+.pf-key span { display: inline-flex; align-items: center; gap: 5px; }
+.pf-key i { display: inline-block; width: 12px; height: 0; border-top: 2px solid; }
+.pf-k-now { border-top: 1.5px dashed var(--paper-mute) !important; }
+.pf-k-be { border-color: var(--paper-accent) !important; }
+.pf-k-target { border-color: #c98a12 !important; }

@@ -12,6 +12,8 @@ import MeTab from "@/components/swipe/MeTab";
 import UnusualCard from "@/components/flow/UnusualCard";
 import CongressCard from "@/components/flow/CongressCard";
 import OptionsIdeasCard from "@/components/OptionsIdeasCard";
+import FlowSummaryCard from "@/components/flow/FlowSummaryCard";
+import StrategyFinder from "@/components/StrategyFinder";
 import Disclaimer from "@/components/Disclaimer";
 import "@/app/swipe.css";
 
@@ -65,6 +67,8 @@ export default function SwipeHome() {
               <span className="swh-logo">august</span>
               <h1 className="swh-title">Flow</h1>
             </header>
+            <FlowSummaryCard />
+            <StrategyFinder symbol="SPY" editable />
             <UnusualCard limit={20} />
             <OptionsIdeasCard limit={5} />
           </section>

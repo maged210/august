@@ -19,6 +19,8 @@ import DataTag from "@/components/DataTag";
 import Disclaimer from "@/components/Disclaimer";
 import { fmtLevel } from "@/lib/idea-card";
 import { isSampleId, isSetupId } from "@/lib/setups";
+import PayoffChart from "@/components/PayoffChart";
+import { verticalPosition } from "@/lib/payoff";
 import { degradedLine } from "@/lib/wire";
 import { fmtEtClock, useIntelRead } from "@/lib/use-intel-read";
 import {
@@ -146,6 +148,13 @@ export default function OptionsIdeasCard({
                     <strong className="up">{fmtDollars(r.maxGain)}</strong> if {r.instrument} is{" "}
                     {up ? "above" : "below"} {fmtLevel(r.short.strike)} at expiry.
                   </p>
+                  <PayoffChart
+                    pos={verticalPosition(r)}
+                    price={r.underlying}
+                    target={r.levels.target}
+                    include={[r.levels.stop]}
+                    label={`${r.instrument} ${legsLine(r)}`}
+                  />
                   <details className="op-slip-more">
                     <summary>How it&apos;s built</summary>
                     <p className="td-meta">
@@ -171,7 +180,7 @@ export default function OptionsIdeasCard({
           </ul>
           {gap ? <p className="td-meta">{gap}</p> : null}
           <p className="op-note">
-            <strong>{NOT_A_RECOMMENDATION}.</strong> Quotes DELAYED ({src}). Risk, win, payback and chance of profit are
+            <strong>{NOT_A_RECOMMENDATION}.</strong> Quotes DELAYED ({src}). Risk, win, payback, the chart and chance of profit are
             CALCULATED per one contract at the natural price; the chance is an estimate from implied volatility.
           </p>
           <Disclaimer block={false} className="aug-disc-card" />

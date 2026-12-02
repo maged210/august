@@ -165,8 +165,82 @@ export function activitySource(env: Record<string, string | undefined> = process
   return cboeDelayedSource;
 }
 
+export type ChainTotals = {
+  /** CALCULATED estimate: Σ volume × mid × 100 over calls (puts) out to MAX_DTE days */
+  callPremium: number;
+  putPremium: number;
+  callVolume: number;
+  putVolume: number;
+  /** contracts the unusual rule flags on this chain */
+  flagged: number;
+};
+
+/** PURE. Today's estimated money in calls vs puts across the whole chain
+ *  (same premium estimate as the rows: volume × mid × 100). */
+export function chainTotals(chain: OptionChain, now: number): ChainTotals {
+  const t: ChainTotals = { callPremium: 0, putPremium: 0, callVolume: 0, putVolume: 0, flagged: 0 };
+  for (const q of chain.quotes) {
+    const v = q.volume;
+    if (v == null || v <= 0) continue;
+    const dte = dteOf(q.expiry, now);
+    if (dte < 0 || dte > MAX_DTE) continue;
+    const p = mid(q.bid, q.ask, q.last);
+    const prem = p != null ? v * p * 100 : 0;
+    if (q.right === "C") {
+      t.callPremium += prem;
+      t.callVolume += v;
+    } else {
+      t.putPremium += prem;
+      t.putVolume += v;
+    }
+  }
+  t.callPremium = Math.round(t.callPremium);
+  t.putPremium = Math.round(t.putPremium);
+  t.flagged = scoreUnusual(chain, now, Number.MAX_SAFE_INTEGER).length;
+  return t;
+}
+
+/** the share of estimated premium that must sit on one side to call a lean */
+export const LEAN_SHARE = 0.6;
+export const LEAN_RULE =
+  "a lean = 60% or more of today's estimated option premium on one side (calls = bullish lean, puts = bearish lean). Delayed data can't show who bought or sold, so a lean is not a direction.";
+
+export type LeanRow = {
+  symbol: string;
+  /** estimated premium on the leaning side */
+  premium: number;
+  /** contracts traded on the leaning side */
+  volume: number;
+  /** that side's share of the symbol's estimated premium, 0–1 */
+  share: number;
+  flagged: number;
+};
+
+export type FlowSummary = { bullish: LeanRow[]; bearish: LeanRow[]; mixed: string[] };
+
+/** PURE. Split the read symbols into call-heavy and put-heavy columns, the
+ *  most money first. A symbol with no clear lean is listed as mixed. */
+export function flowSummary(reads: readonly SymbolActivity[]): FlowSummary {
+  const out: FlowSummary = { bullish: [], bearish: [], mixed: [] };
+  for (const r of reads) {
+    if (!r.ok || !r.totals) continue;
+    const t = r.totals;
+    const all = t.callPremium + t.putPremium;
+    if (!(all > 0)) continue;
+    const callShare = t.callPremium / all;
+    if (callShare >= LEAN_SHARE)
+      out.bullish.push({ symbol: r.symbol, premium: t.callPremium, volume: t.callVolume, share: callShare, flagged: t.flagged });
+    else if (1 - callShare >= LEAN_SHARE)
+      out.bearish.push({ symbol: r.symbol, premium: t.putPremium, volume: t.putVolume, share: 1 - callShare, flagged: t.flagged });
+    else out.mixed.push(r.symbol);
+  }
+  out.bullish.sort((a, b) => b.premium - a.premium);
+  out.bearish.sort((a, b) => b.premium - a.premium);
+  return out;
+}
+
 export type SymbolActivity =
-  | { symbol: string; ok: true; rows: UnusualRow[]; stamp: string | null; underlying: number | null }
+  | { symbol: string; ok: true; rows: UnusualRow[]; stamp: string | null; underlying: number | null; totals?: ChainTotals }
   | { symbol: string; ok: false; reason: string };
 
 /** Run a few at a time — each chain is a large payload. Never throws. */
@@ -189,7 +263,14 @@ export async function readActivity(
         } else if (!chainHasVolume(r.chain)) {
           out[idx] = { symbol: sym, ok: false, reason: "the delayed chain carried no volume figures" };
         } else {
-          out[idx] = { symbol: sym, ok: true, rows: scoreUnusual(r.chain, now, perSymbol), stamp: r.chain.stamp, underlying: r.chain.underlying };
+          out[idx] = {
+            symbol: sym,
+            ok: true,
+            rows: scoreUnusual(r.chain, now, perSymbol),
+            stamp: r.chain.stamp,
+            underlying: r.chain.underlying,
+            totals: chainTotals(r.chain, now),
+          };
         }
       } catch (e) {
         console.error(`[unusual] ${sym}:`, e);
