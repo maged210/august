@@ -72,11 +72,11 @@ export default async function IdeaPage({ params }: Params) {
             </div>
             <div>
               <dt>Target</dt>
-              <dd>{idea.target}</dd>
+              <dd>{idea.target?.trim() || "not stated"}</dd>
             </div>
             <div>
               <dt>Stop</dt>
-              <dd>{idea.stop ?? "not stated"}</dd>
+              <dd>{idea.stop?.trim() || "not stated"}</dd>
             </div>
           </dl>
           {as === "WATCH" ? <p className="ti-watchnote">No crossable level stated yet, so this is a watch, not a trade.</p> : null}

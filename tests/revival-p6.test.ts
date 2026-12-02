@@ -61,3 +61,9 @@ test("site: only production is indexable", () => {
   assert.equal(indexable({ VERCEL_ENV: "preview" }), false);
   assert.equal(indexable({}), false);
 });
+
+test("share: a blank target or stop is left out, never printed empty", () => {
+  const d = shareDescription({ thesis: "t", entry: "under 360.80", target: "", stop: null as unknown as string });
+  assert.match(d, /\(entry under 360\.80\)/);
+  assert.doesNotMatch(d, /target/);
+});

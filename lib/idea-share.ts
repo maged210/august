@@ -18,10 +18,16 @@ export function shareTitle(i: Pick<PublicIdea, "instrument" | "side" | "evaluati
 }
 
 export function shareDescription(i: Pick<PublicIdea, "thesis" | "entry" | "target" | "stop">): string {
-  const levels = [`entry ${i.entry}`, `target ${i.target}`, i.stop ? `stop ${i.stop}` : null].filter(Boolean).join(" · ");
+  const levels = [
+    i.entry?.trim() ? `entry ${i.entry.trim()}` : null,
+    i.target?.trim() ? `target ${i.target.trim()}` : null,
+    i.stop?.trim() ? `stop ${i.stop.trim()}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const thesis = i.thesis.replace(/\s+/g, " ").trim();
   const short = thesis.length > 150 ? `${thesis.slice(0, 147).trimEnd()}…` : thesis;
-  return `${short} (${levels}). Research, not investment advice.`;
+  return `${short}${levels ? ` (${levels})` : ""}. Research, not investment advice.`;
 }
 
 export function outcomeWord(r: keyof typeof OUTCOME_WORD): string {

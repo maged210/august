@@ -40,11 +40,11 @@ function IdeaTile({ idea, clock, onAsk }: { idea: PublicIdea; clock: number; onA
           </div>
           <div>
             <dt>Target</dt>
-            <dd>{idea.target}</dd>
+            <dd>{idea.target?.trim() || "not stated"}</dd>
           </div>
           <div>
             <dt>Stop</dt>
-            <dd>{idea.stop ?? "not stated"}</dd>
+            <dd>{idea.stop?.trim() || "not stated"}</dd>
           </div>
         </dl>
       ) : (
