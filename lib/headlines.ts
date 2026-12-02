@@ -24,9 +24,12 @@ export type Headline = {
 // Two feeds remain, both behind the desk filter below. Candidates from the
 // same publishers' existing RSS sets, flagged for owner sign-off, are listed
 // at the gate — none wired without it.
-const FEEDS: Array<{ url: string; publisher: string }> = [
+// REVIVAL P0 (2026-12-02): Yahoo Finance's rssindex answers 404 on every read
+// and was removed. CNBC is the one wired feed; replacements wait for the
+// owner's sign-off (DATA LAW) and are listed at the P0 gate, none wired.
+export type Feed = { url: string; publisher: string };
+const FEEDS: Feed[] = [
   { url: "https://www.cnbc.com/id/100003114/device/rss/rss.html", publisher: "CNBC" },
-  { url: "https://finance.yahoo.com/news/rssindex", publisher: "Yahoo Finance" },
 ];
 
 const CACHE_MS = 15 * 60_000;
@@ -160,16 +163,16 @@ async function fetchFeed(url: string, publisher: string): Promise<WireRead<Headl
 
 /** Top headlines with the feeds that didn't answer named beside them.
  *  `unavailable` ONLY when no feed answered at all. In-process cached ~15 min. */
-export async function readHeadlines(): Promise<WireRead<Headline>> {
+export async function readHeadlines(feeds: Feed[] = FEEDS): Promise<WireRead<Headline>> {
   if (_cache && Date.now() - _cache.at < CACHE_MS) return wireOk(_cache.rows, _cache.failed);
 
-  const reads = await Promise.all(FEEDS.map((f) => fetchFeed(f.url, f.publisher)));
+  const reads = await Promise.all(feeds.map((f) => fetchFeed(f.url, f.publisher)));
   const lists: Headline[][] = [];
   const failed: SourceFailure[] = [];
   reads.forEach((r, i) => {
     // the publisher name is what a reader is shown — "CNBC", not the feed URL
     if (r.state === "ok") lists.push(r.rows.filter(isDeskHeadline));
-    else failed.push({ source: FEEDS[i].publisher, reason: r.reason });
+    else failed.push({ source: feeds[i].publisher, reason: r.reason });
   });
 
   // nothing answered. This used to return [] and the front page printed "No

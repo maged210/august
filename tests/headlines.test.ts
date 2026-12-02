@@ -89,6 +89,13 @@ const feed = (title: string, when = "Fri, 18 Sep 2026 13:00:00 GMT") =>
 
 const EMPTY_FEED = `<rss version="2.0"><channel><title>F</title></channel></rss>`;
 
+// The partial / blackout laws need two publishers; production wires one (CNBC)
+// since REVIVAL P0, so the cases pass their own pair of feeds.
+const TWO_FEEDS = [
+  { url: "https://cnbc.test/rss", publisher: "CNBC" },
+  { url: "https://yahoo.test/rss", publisher: "Yahoo Finance" },
+];
+
 async function readWith(replies: { cnbc: Reply; yahoo: Reply }, opts: { step?: boolean } = {}) {
   const realFetch = globalThis.fetch;
   const realNow = Date.now;
@@ -101,7 +108,7 @@ async function readWith(replies: { cnbc: Reply; yahoo: Reply }, opts: { step?: b
     return { ok: status < 400, status, text: async () => r.xml ?? "" } as unknown as Response;
   }) as unknown as typeof fetch;
   try {
-    return await readHeadlines();
+    return await readHeadlines(TWO_FEEDS);
   } finally {
     globalThis.fetch = realFetch;
     Date.now = realNow;
