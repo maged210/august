@@ -139,3 +139,58 @@
 }
 .wm-col { min-width: 0; }
 .wm-col .td-tkr { text-decoration: none; color: inherit; }
+
+/* ONE IDEA page (/ideas/[id]) */
+.ip-page { position: static; min-height: 100dvh; padding: 24px 16px 48px; }
+.ip-col { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+.ip-back { align-self: flex-start; }
+.ip-sym { margin: 0; font-size: 1.5rem; }
+.ip-thesis { font-size: 1.02rem; }
+.ip-share { display: flex; flex-wrap: wrap; gap: 8px; }
+.ip-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--paper-radius-sm);
+  border: 1px solid var(--paper-hair);
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.ip-btn:hover { border-color: rgb(var(--paper-accent-rgb) / 0.45); }
+
+/* THE RECORD (terminal tab) */
+.rp { display: flex; flex-direction: column; gap: 12px; }
+.rp-head { display: flex; align-items: center; gap: 8px; }
+.rp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4rem 4rem;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--paper-rule);
+}
+.rp-res { font-size: 0.85rem; color: var(--paper-mute); }
+.rp-target_hit { color: var(--paper-up); }
+.rp-stopped { color: var(--paper-down); }
+
+/* terminal curation */
+.tc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.tc-tab {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--paper-radius-sm);
+  border: 1px solid var(--paper-hair);
+  background: transparent;
+  color: var(--paper-mute);
+  font: inherit;
+  cursor: pointer;
+}
+.tc-tab.on { color: var(--paper-ink); border-color: rgb(var(--paper-accent-rgb) / 0.45); }
+.tc-chip { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; color: var(--paper-ink); }
+.tc-empty { margin: 4px 0 8px; color: var(--paper-mute); }
+.tc-earlier { margin-top: 12px; }

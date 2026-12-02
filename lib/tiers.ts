@@ -80,3 +80,31 @@ export function emptyTodayLine(t: Tiered<unknown>): string | null {
   const week = t.THIS_WEEK.length;
   return week ? `no new calls today · ${week} live this week` : "no new calls today";
 }
+
+/** REVIVAL-P6 — the terminal's default view. Up front: everything stated
+ *  today or this week, plus any older call whose trigger is still armed or
+ *  has fired (it is still in play). Collapsed: the rest, newest first. */
+export function curate<T extends { updatedAt: number; evaluation?: { state: string } | null }>(
+  rows: readonly T[],
+  now: number,
+): { primary: T[]; earlier: T[] } {
+  const primary: T[] = [];
+  const earlier: T[] = [];
+  for (const r of rows) {
+    const t = tierOf(r.updatedAt, now);
+    const s = r.evaluation?.state;
+    if (t !== "EARLIER" || s === "ARMED" || s === "TRIGGERED") primary.push(r);
+    else earlier.push(r);
+  }
+  return { primary, earlier };
+}
+
+/** Does this instrument match a ticker chip? Case-blind, ignores futures /
+ *  crypto suffixes so "NQ=F" and "BTC-USD" chips find "NQ" and "BTC" rows. */
+export function matchesTicker(instrument: string, ticker: string): boolean {
+  const norm = (s: string) => s.trim().toUpperCase().replace(/^\$/, "").replace(/(=F|-USD)$/, "");
+  const t = norm(ticker);
+  if (!t) return true;
+  const i = norm(instrument);
+  return i === t || i.split(/[\s/]+/)[0] === t;
+}

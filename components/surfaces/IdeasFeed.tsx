@@ -38,6 +38,8 @@
 // its dock modules unchanged; only the cards and the idea detail changed.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { curate, emptyTodayLine, groupByTier, matchesTicker } from "@/lib/tiers";
+import RecordPanel from "@/components/RecordPanel";
 import { relativeTime, type PublicIdea } from "@/lib/ideas";
 import { useOwner } from "@/lib/use-owner";
 import type { PublicTapeEntry } from "@/lib/tape";
@@ -111,6 +113,31 @@ export default function IdeasFeed({
   // card sits under visibility:hidden while the page is up)
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [filter, setFilter] = useState<BookFilter>("all");
+  // REVIVAL-P6 — terminal curation: BOOK or RECORD, a ticker chip from the
+  // news (?ticker=), and the EARLIER calls folded away by default.
+  const [tab, setTab] = useState<"book" | "record">("book");
+  const [ticker, setTicker] = useState<string | null>(null);
+  const [showEarlier, setShowEarlier] = useState(false);
+  useEffect(() => {
+    try {
+      const t = new URL(window.location.href).searchParams.get("ticker");
+      if (t && /^[A-Za-z0-9.^=$-]{1,12}$/.test(t)) setTicker(t.toUpperCase());
+    } catch {
+      /* no URL, no chip */
+    }
+  }, []);
+  const clearTicker = useCallback(() => {
+    setTicker(null);
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has("ticker")) {
+        u.searchParams.delete("ticker");
+        window.history.replaceState(window.history.state, "", u.toString());
+      }
+    } catch {
+      /* fine */
+    }
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 700px)");
@@ -415,14 +442,16 @@ export default function IdeasFeed({
       }
     }
   }, [active]);
-  const visible = useMemo(() => filterIdeas(liveIdeas, filter), [liveIdeas, filter]);
+  const visible = useMemo(
+    () => filterIdeas(liveIdeas, filter).filter((i) => !ticker || matchesTicker(i.instrument, ticker)),
+    [liveIdeas, filter, ticker],
+  );
+  const curated = useMemo(() => curate(visible, Date.now()), [visible]);
+  const todayLine = useMemo(() => (filter === "all" && !ticker ? emptyTodayLine(groupByTier(visible, Date.now())) : null), [visible, filter, ticker]);
 
-  const cards =
-    visible.length === 0 ? (
-      <FilterMiss filter={filter} onAll={() => setFilter("all")} />
-    ) : (
+  const renderCards = (rows: PublicIdea[]) => (
       <div className="v4-cards">
-        {visible.map((idea) => (
+        {rows.map((idea) => (
           <IdeaCard
             key={idea.id}
             idea={idea}
@@ -442,6 +471,27 @@ export default function IdeasFeed({
           />
         ))}
       </div>
+  );
+  const cards =
+    visible.length === 0 ? (
+      ticker ? (
+        <p className="tc-empty">No live idea on {ticker} right now.</p>
+      ) : (
+        <FilterMiss filter={filter} onAll={() => setFilter("all")} />
+      )
+    ) : (
+      <>
+        {todayLine ? <p className="tc-empty">{todayLine}</p> : null}
+        {renderCards(curated.primary)}
+        {curated.earlier.length ? (
+          <div className="tc-earlier">
+            <button type="button" className="tc-tab" aria-expanded={showEarlier} onClick={() => setShowEarlier((v) => !v)}>
+              {showEarlier ? "Hide earlier" : `Show ${curated.earlier.length} earlier`}
+            </button>
+            {showEarlier ? renderCards(curated.earlier) : null}
+          </div>
+        ) : null}
+      </>
     );
 
   const body = loading ? (
@@ -470,6 +520,35 @@ export default function IdeasFeed({
     </div>
   ) : (
     cards
+  );
+
+  const mainView = (
+    <>
+    <div className="tc-bar" role="group" aria-label="Terminal view">
+      <button type="button" className={`tc-tab${tab === "book" ? " on" : ""}`} aria-pressed={tab === "book"} onClick={() => setTab("book")}>
+        Live book
+      </button>
+      <button type="button" className={`tc-tab${tab === "record" ? " on" : ""}`} aria-pressed={tab === "record"} onClick={() => setTab("record")}>
+        Record
+      </button>
+      {ticker && tab === "book" ? (
+        <span className="tc-chip">
+          Showing {ticker}
+          <button type="button" className="td-textbtn" onClick={clearTicker}>
+            clear
+          </button>
+        </span>
+      ) : null}
+    </div>
+    {tab === "record" ? (
+      <RecordPanel />
+    ) : (
+      <>
+        <BookHeader ideas={liveIdeas} answered={live !== null} filter={filter} onFilter={setFilter} />
+        {body}
+      </>
+    )}
+    </>
   );
 
   return (
@@ -513,8 +592,7 @@ export default function IdeasFeed({
         // hidden (not unmounted) under the idea page: no scroll, state
         // preserved for the return
         <div className="v4-mobile" style={pageShown ? { visibility: "hidden" } : undefined} inert={pageShown || undefined}>
-          <BookHeader ideas={liveIdeas} answered={live !== null} filter={filter} onFilter={setFilter} />
-          {body}
+          {mainView}
         </div>
       ) : (
         <div className="if-desk">
@@ -532,8 +610,7 @@ export default function IdeasFeed({
           </aside>
 
           <section className="if-main v4-main">
-            <BookHeader ideas={liveIdeas} answered={live !== null} filter={filter} onFilter={setFilter} />
-            {body}
+            {mainView}
 
             {/* the bottom band under the cards: IDEA DETAIL (selection-driven,
                 the one detail surface) · DESK WIRE (desk activity). Hidden only
