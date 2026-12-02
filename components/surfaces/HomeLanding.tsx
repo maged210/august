@@ -22,7 +22,7 @@ import HomeBrief, { PULSE, REGIME_SYMBOLS, chgTone, fmtPx } from "@/components/H
 import { suggestFor, type Suggestion } from "@/lib/command-bar";
 import { fmtPct } from "@/lib/idea-card";
 import { useQuoteBook } from "@/lib/use-quote-book";
-import type { AnswerCard } from "@/app/page";
+import type { AnswerCard } from "@/components/Desk";
 import type { PushState } from "@/lib/push-client";
 import DataTag from "@/components/DataTag";
 import Disclaimer from "@/components/Disclaimer";

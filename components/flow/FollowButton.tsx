@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import TierTag from "@/components/flow/TierTag";
-import { enablePush } from "@/lib/push-client";
+import { PREVIEW_NOTE, readFollows, setFollow } from "@/lib/follow-client";
 
 type State = { loading: boolean; following: boolean; writable: boolean; note: string | null };
 
@@ -15,13 +15,11 @@ export default function FollowButton({ ticker }: { ticker: string }) {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/follows", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((b: { tickers?: string[]; writable?: boolean }) => {
-        if (!live) return;
-        setS({ loading: false, following: (b.tickers ?? []).includes(ticker), writable: b.writable !== false, note: null });
-      })
-      .catch(() => live && setS((p) => ({ ...p, loading: false })));
+    readFollows().then((b) => {
+      if (!live) return;
+      if (!b) return setS((p) => ({ ...p, loading: false }));
+      setS({ loading: false, following: b.tickers.includes(ticker), writable: b.writable, note: null });
+    });
     return () => {
       live = false;
     };
@@ -29,46 +27,13 @@ export default function FollowButton({ ticker }: { ticker: string }) {
 
   async function toggle() {
     if (!s.writable) {
-      setS((p) => ({ ...p, note: "Alerts turn on in the live app. This preview is read-only." }));
+      setS((p) => ({ ...p, note: PREVIEW_NOTE }));
       return;
     }
     const on = !s.following;
     setS((p) => ({ ...p, loading: true, note: null }));
-    // the alert reaches this device only through a push subscription; the
-    // follow still saves when push can't be turned on, and the note says why
-    let pushNote: string | null = null;
-    if (on) {
-      const push = await enablePush().catch(() => ({ ok: false as const, reason: "error" as const }));
-      if (!push.ok) {
-        pushNote =
-          push.reason === "ios-install"
-            ? "On iPhone, add August to your Home Screen first, then alerts can reach you."
-            : push.reason === "denied"
-              ? "Notifications are blocked for this site, so alerts can't show."
-              : "Alerts can't reach this browser yet.";
-      }
-    }
-    try {
-      const r = await fetch("/api/follows", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticker, on }),
-      });
-      const b = (await r.json().catch(() => ({}))) as { ok?: boolean; tickers?: string[]; error?: string };
-      if (!r.ok || !b.ok) {
-        setS((p) => ({ ...p, loading: false, note: b.error ?? "Couldn't save that just now." }));
-        return;
-      }
-      const following = (b.tickers ?? []).includes(ticker);
-      setS({
-        loading: false,
-        following,
-        writable: true,
-        note: following ? pushNote ?? "You'll get one alert a day, near the close, when it shows unusual options." : null,
-      });
-    } catch {
-      setS((p) => ({ ...p, loading: false, note: "Couldn't save that just now." }));
-    }
+    const r = await setFollow(ticker, on);
+    setS({ loading: false, following: r.ok ? r.following : s.following, writable: true, note: r.note });
   }
 
   return (

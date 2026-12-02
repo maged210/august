@@ -1,0 +1,124 @@
+// REVIVAL P10 — THE SWIPE DECK (Maged picked look A, Dec 2). The home screen is
+// one trade per full-screen card: swipe or tap ✕ to skip, ✓ to follow the
+// ticker for alerts, ★ to save it. This file is the PURE part: which ideas
+// become cards, in what order, and the one calculated figure on each card.
+//
+// HONESTY: the card's ring is REWARD vs RISK, calculated from the idea's own
+// stated entry, target and stop. It is never a probability; AUGUST has no
+// model of the chance a trade works, so the card never claims one.
+
+import type { PublicIdea } from "./ideas";
+import { glanceOf, type Glance } from "./idea-glance";
+
+export const DECK_MAX = 12;
+
+export type DeckCard = {
+  id: string;
+  glance: Glance;
+  /** reward ÷ risk from the stated levels, or null when a level is missing or backwards */
+  rr: number | null;
+  createdAt: number;
+};
+
+/** PURE. Reward ÷ risk from entry, target and stop. LONG wants
+ *  stop < entry < target, SHORT the mirror; anything else is null, never a
+ *  made-up figure. */
+export function rewardRisk(g: Pick<Glance, "side" | "entry" | "target" | "stop">): number | null {
+  if (!g.entry || g.target == null || g.stop == null) return null;
+  const e = g.entry.level;
+  let reward: number;
+  let risk: number;
+  if (g.side === "LONG") {
+    reward = g.target - e;
+    risk = e - g.stop;
+  } else if (g.side === "SHORT") {
+    reward = e - g.target;
+    risk = g.stop - e;
+  } else return null;
+  if (!(reward > 0) || !(risk > 0)) return null;
+  const rr = reward / risk;
+  return Number.isFinite(rr) ? rr : null;
+}
+
+/** PURE. How full the ring is: reward's share of reward + risk (0..1). */
+export function ringShare(rr: number | null): number {
+  if (rr == null || !(rr > 0)) return 0;
+  return rr / (rr + 1);
+}
+
+/** PURE. "2.4×" style label for the ring's middle. */
+export function rrLabel(rr: number): string {
+  return rr >= 10 ? `${Math.round(rr)}×` : `${rr.toFixed(1)}×`;
+}
+
+function rank(c: DeckCard): number {
+  // full plans first, then trades missing a number, then watch-only
+  if (c.glance.side === "WATCH") return 2;
+  return c.rr != null ? 0 : 1;
+}
+
+function stamp(idea: Pick<PublicIdea, "createdAt">): number {
+  const t = typeof idea.createdAt === "number" ? idea.createdAt : Date.parse(String(idea.createdAt));
+  return Number.isFinite(t) ? t : 0;
+}
+
+/** PURE. The ideas that become cards: open ones only (no outcome yet), full
+ *  trade plans first, newest first inside each group, at most `max`. */
+export function deckOf(ideas: PublicIdea[], max = DECK_MAX): DeckCard[] {
+  const cards: DeckCard[] = [];
+  const seen = new Set<string>();
+  for (const idea of ideas) {
+    if (!idea || idea.outcome || seen.has(idea.id)) continue;
+    if (!idea.instrument || !idea.instrument.trim()) continue;
+    seen.add(idea.id);
+    const glance = glanceOf(idea);
+    cards.push({ id: idea.id, glance, rr: rewardRisk(glance), createdAt: stamp(idea) });
+  }
+  cards.sort((a, b) => rank(a) - rank(b) || b.createdAt - a.createdAt);
+  return cards.slice(0, Math.max(0, max));
+}
+
+// ── saved cards (this device only) ──────────────────────────────────────────
+
+export const SAVED_KEY = "aug-saved";
+export const SAVED_MAX = 50;
+
+export type SavedCard = { id: string; sym: string; side: Glance["side"]; at: number };
+
+/** PURE. A stored value → a clean saved list (bad entries dropped). */
+export function parseSaved(raw: string | null): SavedCard[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw) as unknown;
+    if (!Array.isArray(v)) return [];
+    return v
+      .filter(
+        (x): x is SavedCard =>
+          !!x &&
+          typeof x === "object" &&
+          typeof (x as SavedCard).id === "string" &&
+          typeof (x as SavedCard).sym === "string" &&
+          ["LONG", "SHORT", "WATCH"].includes((x as SavedCard).side) &&
+          typeof (x as SavedCard).at === "number",
+      )
+      .slice(0, SAVED_MAX);
+  } catch {
+    return [];
+  }
+}
+
+/** PURE. Add a card to the saved list: newest first, no duplicates, capped. */
+export function addSaved(list: SavedCard[], card: SavedCard): SavedCard[] {
+  return [card, ...list.filter((s) => s.id !== card.id)].slice(0, SAVED_MAX);
+}
+
+/** PURE. Remove a card from the saved list. */
+export function removeSaved(list: SavedCard[], id: string): SavedCard[] {
+  return list.filter((s) => s.id !== id);
+}
+
+/** PURE. A typed ticker → a clean symbol, or null. */
+export function cleanTicker(input: string): string | null {
+  const s = input.trim().toUpperCase().replace(/^\$/, "");
+  return /^[A-Z][A-Z0-9.\-]{0,9}$/.test(s) ? s : null;
+}
