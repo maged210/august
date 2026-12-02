@@ -239,7 +239,7 @@ test("options: Cboe body parses; unknown shapes and empty chains are named failu
 });
 
 test("options: HTTP causes carry no URL", () => {
-  assert.equal(chainStatusCause(403, "NQ"), "Cboe lists no options for NQ (HTTP 403)");
+  assert.equal(chainStatusCause(403, "NQ"), "Cboe has no options for NQ or refused the read (HTTP 403)");
   assert.equal(chainStatusCause(500, "X"), "Cboe answered HTTP 500");
   assert.doesNotMatch(chainStatusCause(429, "X"), /https?:/);
 });

@@ -103,7 +103,10 @@ export function parseCboeChain(raw: unknown, symbol: string, fetchedAt: number):
 
 /** PURE. An HTTP status → the reader-facing cause (no URL, no body). */
 export function chainStatusCause(status: number, symbol: string): string {
-  if (status === 403 || status === 404) return `Cboe lists no options for ${symbol} (HTTP ${status})`;
+  // Cboe's CDN answers 403 both for a symbol with no options file and when it
+  // turns a server away, so a 403 says both rather than guess which.
+  if (status === 403) return `Cboe has no options for ${symbol} or refused the read (HTTP 403)`;
+  if (status === 404) return `Cboe lists no options for ${symbol} (HTTP 404)`;
   if (status === 429) return "Cboe rate limited the read (HTTP 429)";
   return `Cboe answered HTTP ${status}`;
 }
