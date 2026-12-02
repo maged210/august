@@ -1,0 +1,157 @@
+/* ==========================================================================
+   OPTIONS IDEAS + FLOW (revival/p3-options) — the op-* additions to the td-*
+   card language (app/today.css). Paper tokens only (app/globals.css :root);
+   nothing here defines a palette. Imported by components/OptionsIdeasCard.tsx
+   and components/FlowView.tsx themselves, so they render wherever the layout
+   phase mounts them. Mobile-first; ≤700px drops the two volume columns.
+   ========================================================================== */
+
+/* — shared ---------------------------------------------------------------- */
+.op-note {
+  margin: 0;
+  font-size: var(--type-meta);
+  line-height: 1.45;
+  color: var(--paper-mute);
+}
+.op-note strong {
+  font-weight: 600;
+  color: var(--paper-ink);
+}
+.op-cause {
+  color: var(--paper-down);
+  overflow-wrap: anywhere;
+}
+.op-card .up {
+  color: var(--paper-up);
+}
+.op-card .down {
+  color: var(--paper-down);
+}
+.op-why {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* — OPTIONS IDEAS card ----------------------------------------------------- */
+.op-rows {
+  gap: 0;
+}
+.op-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--paper-rule);
+}
+.op-row-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.op-side {
+  font-size: var(--type-row);
+  font-weight: 600;
+}
+.op-legs {
+  margin-left: auto;
+  color: var(--paper-mute);
+}
+.op-figs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.op-figs > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.op-figs dt {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--type-label);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-track);
+  text-transform: uppercase;
+  color: var(--paper-mute);
+}
+.op-figs dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.op-from {
+  overflow-wrap: anywhere;
+}
+
+/* — FLOW table ------------------------------------------------------------- */
+.op-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.op-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-row);
+  font-variant-numeric: tabular-nums;
+}
+.op-table th,
+.op-table td {
+  padding: 9px 6px;
+  border-top: 1px solid var(--paper-rule);
+  text-align: left;
+  white-space: nowrap;
+  color: var(--paper-ink);
+}
+.op-table thead th {
+  border-top: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--type-label);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-track);
+  text-transform: uppercase;
+  color: var(--paper-mute);
+}
+.op-table .num {
+  text-align: right;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+.op-table td.up {
+  color: var(--paper-up);
+}
+.op-table td.down {
+  color: var(--paper-down);
+}
+.op-mult {
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 72px;
+}
+.op-mult-bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: rgb(var(--paper-warn-rgb) / 0.18);
+}
+.op-mult-v {
+  position: relative;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .op-figs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .op-legs {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .op-hide-sm {
+    display: none;
+  }
+}
