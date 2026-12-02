@@ -1,0 +1,141 @@
+/* ==========================================================================
+   REVIVAL-P2 — front page modules: TODAY'S IDEAS (ti-*), WHAT'S MOVING
+   (wm-*) and THE PIT teaser (pt). Reads the shared PAPER + TYPE tokens only,
+   so the dark theme (P5) recolors these by redefining the tokens.
+   ========================================================================== */
+
+.ti-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ti-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--paper-hair);
+  border-radius: var(--paper-radius-sm);
+  background: var(--paper-stage);
+}
+.ti-card.ti-watch { border-style: dashed; }
+.ti-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ti-sym {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--paper-ink);
+  text-decoration: none;
+}
+.ti-sym:hover { text-decoration: underline; }
+.ti-kind {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--type-label);
+  letter-spacing: var(--type-label-track);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--paper-hair);
+  color: var(--paper-mute);
+}
+.ti-kind-trade { color: var(--paper-accent); border-color: rgb(var(--paper-accent-rgb) / 0.35); }
+.ti-status {
+  margin-left: auto;
+  font-size: var(--type-meta, 0.8rem);
+  color: var(--paper-mute);
+}
+.ti-status.tone-fav, .ti-status.tone-live { color: var(--paper-up); }
+.ti-status.tone-against { color: var(--paper-down); }
+.ti-status.tone-warn { color: var(--paper-warn); }
+.ti-thesis {
+  margin: 0;
+  color: var(--paper-ink);
+  line-height: 1.45;
+}
+.ti-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.ti-levels div { min-width: 0; }
+.ti-levels dt {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--type-label);
+  letter-spacing: var(--type-label-track);
+  text-transform: uppercase;
+  color: var(--paper-mute);
+}
+.ti-levels dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  color: var(--paper-ink);
+  overflow-wrap: anywhere;
+}
+.ti-watchnote, .ti-empty {
+  margin: 0;
+  color: var(--paper-mute);
+}
+.ti-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--type-meta, 0.8rem);
+  color: var(--paper-mute);
+}
+.ti-actions { display: inline-flex; gap: 12px; align-items: center; }
+.ti-tier { margin: 4px 0 0; }
+
+/* WHAT'S MOVING */
+.wm-sectors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wm-sector {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) 1fr 4rem;
+  align-items: center;
+  gap: 8px;
+}
+.wm-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--paper-ink);
+}
+.wm-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--paper-rule);
+}
+.wm-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--paper-mute);
+}
+.wm-fill.up { background: var(--paper-up); }
+.wm-fill.down { background: var(--paper-down); }
+.wm-sector .td-chg { text-align: right; }
+.wm-movers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.wm-col { min-width: 0; }
+.wm-col .td-tkr { text-decoration: none; color: inherit; }

@@ -33,7 +33,6 @@ import type { PublicIdea } from "@/lib/ideas";
 import type { PublicIngest } from "@/lib/transcripts";
 import type { PublicTapeEntry } from "@/lib/tape";
 import type { Headline } from "@/lib/headlines";
-import { matchTickers } from "@/lib/news-tickers";
 import { relativeTime } from "@/lib/ideas";
 import { fmtPct } from "@/lib/idea-card";
 import { degradedLine, readWire, type WireFetch } from "@/lib/wire";
@@ -51,6 +50,13 @@ import {
 } from "@/lib/regime";
 import type { BiasRead, SessionLevels } from "@/lib/levels";
 import Disclaimer from "@/components/Disclaimer";
+import NewsList from "@/components/NewsList";
+import PitTeaser from "@/components/PitTeaser";
+import TodaysIdeas from "@/components/TodaysIdeas";
+import OptionsIdeasCard from "@/components/OptionsIdeasCard";
+import WhatsMoving from "@/components/WhatsMoving";
+import "@/app/news.css";
+import "@/app/front.css";
 
 export const PULSE: Array<{ sym: string; label: string }> = [
   { sym: "SPY", label: "SPY" },
@@ -66,8 +72,6 @@ const POLL_MS = 60_000;
 /** a levels read older than this is not shown as current (same age-out as the
  *  quote book: three missed polls) */
 const LEVELS_MAX_AGE_MS = 3 * POLL_MS;
-/** headlines poll every 5 min; a list older than this is no longer shown */
-const NEWS_MAX_AGE_MS = 20 * 60_000;
 
 /** the colour of a % move follows what is PRINTED: a move that rounds to 0.0%
  *  is neither up nor down (a red "0.0%" would claim a fall the number denies) */
@@ -201,13 +205,9 @@ export default function HomeBrief({
   // wire read never lands here: it leaves a known ingest standing and simply
   // adds no timestamp to the desk line.
   const [ingest, setIngest] = useState<PublicIngest | null | undefined>(undefined);
-  const [news, setNews] = useState<Headline[] | null>(null);
-  const [newsAt, setNewsAt] = useState<number | null>(null);
-  const [newsErr, setNewsErr] = useState<string | null>(null);
   // a PARTIAL headlines read: rows exist and some feeds are missing from them.
   // The list is served AND the gap is named — a short list that looks whole is
   // the failure L11 forbids. null = every feed answered.
-  const [newsGap, setNewsGap] = useState<string | null>(null);
   // P2 — the env-flagged desk-only feed (the desk's tape instead of headlines)
   const [deskFeed, setDeskFeed] = useState(false);
   const [tapeNotes, setTapeNotes] = useState<PublicTapeEntry[] | null>(null);
@@ -290,7 +290,7 @@ export default function HomeBrief({
   useEffect(() => {
     let cancelled = false;
     const pull = () => {
-      pullWire<Headline>("/api/headlines", "headlines").then(({ read, body }) => {
+      pullWire<Headline>("/api/headlines", "headlines").then(({ body }) => {
         if (cancelled) return;
         // the mode rides beside the rows, so it is read from the body itself.
         // A failed headlines read can't state a mode at all — the headlines
@@ -311,16 +311,8 @@ export default function HomeBrief({
           });
           return;
         }
-        if (read.state === "ok") {
-          setNews(read.rows);
-          setNewsAt(Date.now());
-          setNewsErr(null);
-          // degradedLine is null when every feed answered, so a recovered
-          // round clears the gap line by itself
-          setNewsGap(degradedLine(read.failed));
-        } else {
-          setNewsErr(read.reason);
-        }
+        // REVIVAL-P2: the headline rows themselves render in NewsList, which
+        // reads this route on its own; this read only learns the mode.
       });
     };
     pull();
@@ -372,7 +364,6 @@ export default function HomeBrief({
   const pulseReads = PULSE.map((p) => ({ ...p, q: quoteFor(p.sym) }));
   const pulseOk = pulseReads.some((r) => r.q.state === "ok");
   const pulseSettled = pulseReads.every((r) => r.q.state !== "pending");
-  const newsFresh = news !== null && newsAt !== null && clock - newsAt <= NEWS_MAX_AGE_MS;
 
   return (
     <div className="td" aria-label="Today">
@@ -384,6 +375,12 @@ export default function HomeBrief({
           {now.session}
         </span>
       </div>
+
+      {/* REVIVAL-P2 — the front page leads with today's ideas */}
+      <TodaysIdeas live={live} liveErr={liveErr} clock={clock} onAsk={onAsk} />
+
+      {/* REVIVAL-P3 — options ideas built from the live calls */}
+      <OptionsIdeasCard />
 
       {/* MARKET REGIME — calculated, explainable, never advice */}
       <section className="td-card td-regime" aria-label="Market regime">
@@ -444,9 +441,8 @@ export default function HomeBrief({
       {/* THE COMMAND BAR — under THE CALL; its one answer card rides with it */}
       {askBar}
 
-      {/* NEXT — the next high-impact print, counting down */}
-      <CountdownRow />
-
+      {/* WHAT'S MOVING — sectors and the day's movers; Pulse rides inside */}
+      <WhatsMoving />
       {/* PULSE — one row per symbol, always; a symbol with no fresh price says so */}
       <section className="td-card" aria-label="Pulse">
         <div className="td-head">
@@ -477,6 +473,56 @@ export default function HomeBrief({
           ))}
         </ul>
       </section>
+
+      {deskFeed ? (
+        /* P2 ALTERNATIVE (env-flagged, OFF by default) — the desk's own tape
+           instead of third-party headlines: stored records, as-of per row */
+        <section className="td-card" aria-label="From the desk">
+          <div className="td-head">
+            <h2 className="td-label">From the desk</h2>
+            {tapeErr !== null ? (
+              <DataTag kind="unavail" title={`the desk tape is unreachable — ${tapeErr}`} />
+            ) : tapeGap !== null ? (
+              <DataTag kind="unavail" title={tapeGap} />
+            ) : null}
+          </div>
+          {tapeNotes === null ? (
+            <p className="td-meta">{tapeErr !== null ? "The tape can't be reached right now." : "loading…"}</p>
+          ) : tapeNotes.length === 0 ? (
+            <p className="td-meta">Nothing on the tape yet.</p>
+          ) : (
+            <ul className="td-rows td-news">
+              {tapeNotes.slice(0, 5).map((t) => (
+                <li key={t.id} className="td-news-row">
+                  <span className="td-title">{t.note}</span>
+                  <span className="td-news-meta">
+                    <b className="td-tkr">{t.symbol}</b>
+                    {t.ts > 0 ? <span>{relativeTime(t.ts, clock)}</span> : null}
+                    {onAsk ? (
+                      <button
+                        type="button"
+                        className="td-textbtn"
+                        onClick={() => onAsk(`The desk tape says: "${t.note}" (${t.symbol}). What should I watch?`)}
+                      >
+                        Ask August →
+                      </button>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        /* WHAT'S BEING SAID — REVIVAL-P4/P2: ticker chips, related ideas and
+           the source on every row (components/NewsList, its own 5 min read) */
+        <NewsList onAsk={onAsk} limit={6} />
+      )}
+
+      {/* NEXT — the next high-impact print, counting down */}
+      <CountdownRow />
+
+      <PitTeaser clock={clock} />
 
       {/* NQ LEVELS — last against today's pivot and VWAP */}
       <section className="td-card" aria-label="NQ levels">
@@ -565,111 +611,6 @@ export default function HomeBrief({
           </a>
         </div>
       </section>
-
-      {deskFeed ? (
-        /* P2 ALTERNATIVE (env-flagged, OFF by default) — the desk's own tape
-           instead of third-party headlines: stored records, as-of per row */
-        <section className="td-card" aria-label="From the desk">
-          <div className="td-head">
-            <h2 className="td-label">From the desk</h2>
-            {tapeErr !== null ? (
-              <DataTag kind="unavail" title={`the desk tape is unreachable — ${tapeErr}`} />
-            ) : tapeGap !== null ? (
-              <DataTag kind="unavail" title={tapeGap} />
-            ) : null}
-          </div>
-          {tapeNotes === null ? (
-            <p className="td-meta">{tapeErr !== null ? "The tape can't be reached right now." : "loading…"}</p>
-          ) : tapeNotes.length === 0 ? (
-            <p className="td-meta">Nothing on the tape yet.</p>
-          ) : (
-            <ul className="td-rows td-news">
-              {tapeNotes.slice(0, 5).map((t) => (
-                <li key={t.id} className="td-news-row">
-                  <span className="td-title">{t.note}</span>
-                  <span className="td-news-meta">
-                    <b className="td-tkr">{t.symbol}</b>
-                    {t.ts > 0 ? <span>{relativeTime(t.ts, clock)}</span> : null}
-                    {onAsk ? (
-                      <button
-                        type="button"
-                        className="td-textbtn"
-                        onClick={() => onAsk(`The desk tape says: "${t.note}" (${t.symbol}). What should I watch?`)}
-                      >
-                        Ask August →
-                      </button>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : (
-        /* WHAT'S BEING SAID — third-party headlines: attribution + link stay */
-        <section className="td-card" aria-label="What's being said">
-          <div className="td-head">
-            <h2 className="td-label">What&apos;s being said</h2>
-            {newsFresh && news !== null && news.length > 0 ? (
-              // a partial list keeps its provenance chip — the rows on screen
-              // ARE 15m-cached RSS — and wears the gap next to it; compact so
-              // both chips fit the head at 390
-              <span className="td-chips">
-                <DataTag kind="delayed" detail="15m" title="free RSS · 15m server cache" />
-                {newsGap !== null ? <DataTag kind="unavail" compact title={newsGap} /> : null}
-              </span>
-            ) : newsFresh && newsGap !== null ? (
-              <DataTag kind="unavail" title={newsGap} />
-            ) : !newsFresh && newsErr !== null ? (
-              <DataTag kind="unavail" title={`headlines unreachable — ${newsErr}`} />
-            ) : null}
-          </div>
-          {/* the rows below are only the feeds that ANSWERED — the ones that
-              didn't are named here, where a reader counting five headlines can
-              see that the list is short by something */}
-          {newsFresh && newsGap !== null && news !== null && news.length > 0 ? (
-            <p className="td-meta">{newsGap}</p>
-          ) : null}
-          {!newsFresh ? (
-            <p className="td-meta">{newsErr !== null ? "Headlines can't be reached right now." : "loading…"}</p>
-          ) : news === null || news.length === 0 ? (
-            // "no headlines right now" is a claim about the feeds. When some of
-            // them never answered, the desk names them instead of making it.
-            <p className="td-meta">{newsGap ?? "No headlines right now."}</p>
-          ) : (
-            <ul className="td-rows td-news">
-              {news.slice(0, 5).map((h) => {
-                const tickers = matchTickers(h.title, live?.map((i) => i.instrument)).slice(0, 3);
-                return (
-                  <li key={h.link} className="td-news-row">
-                    <a href={h.link} target="_blank" rel="noopener noreferrer" className="td-title td-news-title">
-                      {h.title}
-                    </a>
-                    <span className="td-news-meta">
-                      <span className="td-news-src">{h.publisher}</span>
-                      {h.publishedAt > 0 ? <span>{relativeTime(h.publishedAt, clock)}</span> : null}
-                      {tickers.map((t) => (
-                        <b key={t} className="td-tkr">
-                          {t}
-                        </b>
-                      ))}
-                      {onAsk ? (
-                        <button
-                          type="button"
-                          className="td-textbtn"
-                          onClick={() => onAsk(`What does this headline mean for the market: "${h.title}" (${h.publisher})?`)}
-                        >
-                          Ask August →
-                        </button>
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      )}
 
       {/* the floor publishes the regime read, the NQ levels and the desk
           record. THE CALL card mounted above carries its own line. */}

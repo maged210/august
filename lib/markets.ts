@@ -605,6 +605,14 @@ export async function getFlow(): Promise<{ rows: FlowItem[]; asOf: number; scree
   return { rows: buildFlow(data.actives), asOf: at, screened: data.actives.length };
 }
 
+/** REVIVAL-P2 — WHAT'S MOVING: the day's top gainers and losers from the
+ *  same screener, with its as-of. THROWS when the screener didn't answer. */
+export async function getMovers(): Promise<{ gainers: Mover[]; losers: Mover[]; asOf: number }> {
+  const { data, at } = await getScreenersEntry();
+  const m = (q: ScreenQuote): Mover => ({ sym: q.sym, price: q.price, chgPct: q.chgPct });
+  return { gainers: data.gainers.filter((q) => q.sym).slice(0, 5).map(m), losers: data.losers.filter((q) => q.sym).slice(0, 5).map(m), asOf: at };
+}
+
 // --- price-chart history (for the main chart widget) ----------------------
 const TF_YAHOO: Record<string, { interval: string; range: string }> = {
   "1D": { interval: "5m", range: "1d" },
