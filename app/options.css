@@ -185,3 +185,14 @@
 .op-slip-more > summary::-webkit-details-marker { display: none; }
 .op-slip-more > summary::after { content: " ▾"; }
 .op-slip-more[open] > summary::after { content: " ▴"; }
+
+/* REVIVAL P11b — a made-up sample slip (preview only) is labeled on its face */
+.op-slip-sample {
+  font: 700 0.66rem var(--font-sans), sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--paper-warn);
+  background: rgb(var(--paper-warn-rgb) / 0.12);
+}

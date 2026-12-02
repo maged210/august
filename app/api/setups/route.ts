@@ -19,6 +19,8 @@ export async function GET(req: Request): Promise<Response> {
   const { body, status } = wireBody(read, "rows", {
     asOf: new Date().toISOString(),
     label: "SCREEN · CALCULATED",
+    // preview only: rows with sample: true are MADE UP (lib/samples)
+    sampleNote: "Rows with sample: true are made-up placeholders on the preview, not calls or screen results.",
     source: "Yahoo daily prices (delayed)",
     rules: { long: SETUP_RULE_LONG, short: SETUP_RULE_SHORT },
     disclaimer: DISCLAIMER_CALLS,

@@ -18,7 +18,7 @@
 import DataTag from "@/components/DataTag";
 import Disclaimer from "@/components/Disclaimer";
 import { fmtLevel } from "@/lib/idea-card";
-import { isSetupId } from "@/lib/setups";
+import { isSampleId, isSetupId } from "@/lib/setups";
 import { degradedLine } from "@/lib/wire";
 import { fmtEtClock, useIntelRead } from "@/lib/use-intel-read";
 import {
@@ -122,6 +122,7 @@ export default function OptionsIdeasCard({
                 <li key={r.ideaId} className="op-slip">
                   <div className="op-slip-top">
                     <span className="op-slip-sym">{r.instrument}</span>
+                    {isSampleId(r.ideaId) ? <span className="op-slip-sample" title="Made up to show the layout. Not a real call.">Sample</span> : null}
                     <span className={`op-slip-dir ${up ? "up" : "down"}`}>{up ? "▲ Rises" : "▼ Falls"}</span>
                     <span className="op-slip-exp">by {fmtExpiry(r.expiry)}</span>
                   </div>
@@ -155,7 +156,9 @@ export default function OptionsIdeasCard({
                       {r.rewardRisk.toFixed(2)}.
                     </p>
                     <p className="td-meta">
-                      {isSetupId(r.ideaId)
+                      {isSampleId(r.ideaId)
+                        ? "From a made-up sample idea, not a real call"
+                        : isSetupId(r.ideaId)
                         ? `From today's ${r.levels.side === "long" ? "breakout" : "breakdown"} screen`
                         : `From the ${r.levels.side} call`}
                       : entry {fmtLevel(r.levels.entry)} → target {fmtLevel(r.levels.target)}, stop{" "}

@@ -126,6 +126,7 @@ body:has(.swh) .tone-toggle { display: none; }
   color: var(--paper-mute);
   border: 1px solid var(--paper-hair);
 }
+.dk-kind-sample { color: var(--paper-warn); border-color: rgb(var(--paper-warn-rgb) / 0.45); background: rgb(var(--paper-warn-rgb) / 0.1); }
 .dk-kind-screen { color: var(--paper-accent); border-color: rgb(var(--paper-accent-rgb) / 0.35); }
 .dk-rule { margin: 0; color: var(--paper-mute); font-size: 0.72rem; line-height: 1.35; text-align: center; }
 .dk-side {

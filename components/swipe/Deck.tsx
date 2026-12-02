@@ -236,8 +236,17 @@ function TradeCard({
       </a>
       <span className="dk-tags">
         <span className={`dk-side dk-side-${g.side.toLowerCase()}`}>{side}</span>
-        <span className={`dk-kind dk-kind-${card.kind}`} title={card.kind === "screen" ? "Calculated by August's daily breakout and breakdown screen" : "A call from August's desk"}>
-          {card.kind === "screen" ? "Today's screen" : `Call · ${ageOf(card.createdAt)}`}
+        <span
+          className={`dk-kind dk-kind-${card.kind}`}
+          title={
+            card.kind === "sample"
+              ? "Made up to show the layout. Not a real call."
+              : card.kind === "screen"
+                ? "Calculated by August's daily breakout and breakdown screen"
+                : "A call from August's desk"
+          }
+        >
+          {card.kind === "sample" ? "Sample" : card.kind === "screen" ? "Today's screen" : `Call · ${ageOf(card.createdAt)}`}
         </span>
       </span>
 
@@ -270,7 +279,7 @@ function TradeCard({
         <p className="dk-rule">Levels worked out by a fixed rule, not a call. Not a recommendation.</p>
       ) : null}
       <a className="dk-more" href={card.href}>
-        {card.kind === "screen" ? "See the chart" : "Why this trade"}
+        {card.kind === "call" ? "Why this trade" : "See the chart"}
       </a>
     </article>
   );

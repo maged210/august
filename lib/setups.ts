@@ -41,6 +41,8 @@ export type Setup = {
   distPct: number;
   /** unix seconds of the last bar the screen read */
   asOf: number;
+  /** true for a MADE-UP placeholder (lib/samples), never a screen result */
+  sample?: boolean;
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -134,9 +136,15 @@ export function setupAsIdea(s: Setup): IdeaInput {
   };
 }
 
-/** PURE. Is this id one of the screen's? (Its page is the ticker page.) */
+/** PURE. Is this id one of the screen's, or a made-up sample's? (Its page is
+ *  the ticker page; neither has an idea page.) */
 export function isSetupId(id: string): boolean {
-  return id.startsWith("setup_");
+  return id.startsWith("setup_") || isSampleId(id);
+}
+
+/** PURE. Is this id a made-up sample idea (lib/samples)? */
+export function isSampleId(id: string): boolean {
+  return id.startsWith("sample_");
 }
 
 /** The symbols the screen reads: the desk's liquid core list (the same one

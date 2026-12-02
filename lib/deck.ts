@@ -19,8 +19,9 @@ const DAY_MS = 86_400_000;
 
 export type DeckCard = {
   id: string;
-  /** "call" — the desk's stated idea; "screen" — today's calculated setup */
-  kind: "call" | "screen";
+  /** "call" — the desk's stated idea; "screen" — today's calculated setup;
+   *  "sample" — a MADE-UP placeholder (preview only, lib/samples) */
+  kind: "call" | "screen" | "sample";
   glance: Glance;
   /** reward ÷ risk from the stated levels, or null when a level is missing or backwards */
   rr: number | null;
@@ -63,9 +64,9 @@ export function rrLabel(rr: number): string {
 function rank(c: DeckCard): number {
   // full plans first (a stated call before a screen), then trades missing a
   // number, then watch-only
-  if (c.glance.side === "WATCH") return 3;
-  if (c.rr == null) return 2;
-  return c.kind === "call" ? 0 : 1;
+  if (c.glance.side === "WATCH") return 4;
+  if (c.rr == null) return 3;
+  return c.kind === "call" ? 0 : c.kind === "screen" ? 1 : 2;
 }
 
 function stamp(idea: Pick<PublicIdea, "createdAt">): number {
@@ -94,16 +95,17 @@ export function setupCard(s: Setup): DeckCard {
     entry: { level: s.entry, dir },
     target: s.target,
     stop: s.stop,
-    line:
-      s.side === "long"
+    line: s.sample
+      ? "Made-up sample idea to show the layout. Not a real call."
+      : s.side === "long"
         ? `${s.distPct.toFixed(1)}% under its 20-day high. Acts on a move above ${fmtLevel(s.entry)}.`
         : `${s.distPct.toFixed(1)}% over its 20-day low. Acts on a move below ${fmtLevel(s.entry)}.`,
   };
-  return { id: s.id, kind: "screen", glance, rr: rewardRisk(glance), createdAt: s.asOf * 1000, href: `/t/${encodeURIComponent(s.sym)}` };
+  return { id: s.id, kind: s.sample ? "sample" : "screen", glance, rr: rewardRisk(glance), createdAt: s.asOf * 1000, href: `/t/${encodeURIComponent(s.sym)}` };
 }
 
 /** PURE. The cards: today's open calls and today's screen setups, full plans
- *  first (a stated call before a screen), newest first inside each group, at
+ *  first (a stated call, then a screen, then a made-up sample), newest first inside each group, at
  *  most `max`. A screen setup for a symbol a fresh call already covers is
  *  left out so one ticker never shows twice. */
 export function deckOf(ideas: PublicIdea[], setups: Setup[] = [], now: number = Date.now(), max = DECK_MAX): DeckCard[] {
