@@ -33,6 +33,7 @@ import type { PublicIdea } from "@/lib/ideas";
 import type { PublicIngest } from "@/lib/transcripts";
 import type { PublicTapeEntry } from "@/lib/tape";
 import type { Headline } from "@/lib/headlines";
+import { matchTickers } from "@/lib/news-tickers";
 import { relativeTime } from "@/lib/ideas";
 import { fmtPct } from "@/lib/idea-card";
 import { degradedLine, readWire, type WireFetch } from "@/lib/wire";
@@ -118,8 +119,6 @@ function sessionNow(): { date: string; session: string; open: boolean } {
           : "MARKET CLOSED";
   return { date, session, open: session === "MARKET OPEN" };
 }
-
-const TICKER_WHITELIST = /\b(AAPL|MSFT|AMZN|GOOGL|NVDA|META|PLTR|CRM|AMD|AVGO|MU|SMCI|JPM|GS|BAC|WFC|XOM|CVX|OXY|SLB|WMT|MCD|NKE|SBUX|LLY|UNH|PFE|MRK|COIN|MSTR|HOOD|RIOT|TSLA|GME|AFRM|UPST|SPY|QQQ|BTC|ETH|NQ|ES|VIX)\b/g;
 
 // The regime's input names are part of THE CALL's fingerprint (lib/call), so
 // they are never renamed in lib/regime — sentence case is a RENDER decision.
@@ -640,7 +639,7 @@ export default function HomeBrief({
           ) : (
             <ul className="td-rows td-news">
               {news.slice(0, 5).map((h) => {
-                const tickers = [...new Set(h.title.match(TICKER_WHITELIST) ?? [])].slice(0, 3);
+                const tickers = matchTickers(h.title, live?.map((i) => i.instrument)).slice(0, 3);
                 return (
                   <li key={h.link} className="td-news-row">
                     <a href={h.link} target="_blank" rel="noopener noreferrer" className="td-title td-news-title">
