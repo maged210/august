@@ -47,3 +47,17 @@ test("share: title names side, watch and outcome; description carries the levels
   assert.match(d, /entry above 100 · target 110 · stop 95/);
   assert.match(d, /not investment advice/);
 });
+
+import { indexable, siteUrl } from "../lib/site";
+
+test("site: explicit URL wins, then Vercel's production domain, then localhost", () => {
+  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: "https://august.example/" }), "https://august.example");
+  assert.equal(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: "august.vercel.app" }), "https://august.vercel.app");
+  assert.equal(siteUrl({}), "http://localhost:3000");
+});
+
+test("site: only production is indexable", () => {
+  assert.equal(indexable({ VERCEL_ENV: "production" }), true);
+  assert.equal(indexable({ VERCEL_ENV: "preview" }), false);
+  assert.equal(indexable({}), false);
+});
