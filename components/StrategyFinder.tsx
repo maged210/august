@@ -17,6 +17,7 @@ import { etDate, fmtDollars, NOT_A_RECOMMENDATION, type OptionChain } from "@/li
 import { POP_FORMULA } from "@/lib/payoff";
 import {
   FINDER_RULES,
+  bigMoveTarget,
   OUTLOOKS,
   SHAPE_PLAIN,
   defaultExpiry,
@@ -90,9 +91,18 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
     [chain, ex, outlook, t, tilt],
   );
 
+  const targetFor = (o: Outlook, e: string | null) => {
+    if (!price) return "";
+    const big = o === "either" && chain && e ? bigMoveTarget(chain, e) : null;
+    return String(big ?? defaultTarget(price, o));
+  };
   const pickOutlook = (o: Outlook) => {
     setOutlook(o);
-    if (price) setTarget(String(defaultTarget(price, o)));
+    setTarget(targetFor(o, expiry));
+  };
+  const pickExpiry = (e: string) => {
+    setExpiry(e);
+    if (outlook === "either") setTarget(targetFor("either", e));
   };
   const move = price && t > 0 ? ((t - price) / price) * 100 : null;
 
@@ -177,7 +187,7 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
                 role="radio"
                 aria-checked={e.expiry === expiry}
                 className={`sf-date${e.expiry === expiry ? " on" : ""}`}
-                onClick={() => setExpiry(e.expiry)}
+                onClick={() => pickExpiry(e.expiry)}
               >
                 <b>{day(e.expiry)}</b>
                 <i>{e.dte}d</i>

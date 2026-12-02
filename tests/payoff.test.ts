@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chanceOfProfit, chartRange, payoffPath, payoffStats, valueAt, verticalPosition, type Position } from "../lib/payoff";
-import { findStrategies, defaultTarget, expiriesOf, defaultExpiry, slimChain } from "../lib/strategy-finder";
+import { findStrategies, bigMoveTarget, defaultTarget, expiriesOf, defaultExpiry, slimChain } from "../lib/strategy-finder";
 import { chainTotals, flowSummary, type SymbolActivity } from "../lib/unusual-options";
 import { buildVertical, type OptionChain, type OptionQuote } from "../lib/options-ideas";
 
@@ -125,4 +125,11 @@ test("slips: a sold leg quoted 0 by 0 has no market and is refused", () => {
   const r = buildVertical({ ...c, quotes: c.quotes.map((x) => ({ ...x, expiry: "2026-12-24" })) }, { side: "long", entry: 100, target: 110, stop: 95 }, Date.UTC(2026, 11, 2, 15));
   assert.equal(r.ok, false);
   assert.match((r as { reason: string }).reason, /no market/);
+});
+
+test("finder: a big-move target sits past the straddle's price, so a straddle can profit", () => {
+  const t = bigMoveTarget(chain(), EXP)!;
+  assert.ok(t > 106);
+  const ideas = findStrategies({ chain: chain(), outlook: "either", target: t, expiry: EXP, dte: 29, tilt: 0.5 });
+  assert.ok(ideas.length > 0 && ideas.every((i) => ["straddle", "strangle"].includes(i.shape)));
 });

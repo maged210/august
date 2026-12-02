@@ -332,3 +332,17 @@ export function slimChain(chain: OptionChain): OptionChain {
     .map((q) => ({ right: q.right, strike: q.strike, expiry: q.expiry, bid: q.bid, ask: q.ask, ...(ok(q.iv) ? { iv: Math.round(q.iv * 10000) / 10000 } : {}) }));
   return { ...chain, quotes };
 }
+
+/** PURE. For "Big move": a target 1.25× the at-the-money straddle's price
+ *  away (the move the market already prices in, plus a quarter), so a
+ *  straddle or strangle can show a profit. Falls back to the preset move. */
+export function bigMoveTarget(chain: OptionChain, expiry: string): number | null {
+  const u = chain.underlying;
+  if (!ok(u) || u <= 0) return null;
+  const book = bookOf(chain.quotes, expiry);
+  const both = book.strikes.filter((k) => book.calls.has(k) && book.puts.has(k));
+  const k = near(both, u, 1)[0];
+  if (k == null) return defaultTarget(u, "either");
+  const straddle = (book.calls.get(k)!.ask as number) + (book.puts.get(k)!.ask as number);
+  return r2(u + 1.25 * straddle);
+}
