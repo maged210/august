@@ -37,7 +37,7 @@ export type Setup = {
   target: number;
   stop: number;
   last: number;
-  /** how far the last close sits from the entry, in % (always ≥ 0) */
+  /** how far the last close sits from the entry, as % of the entry (0..3) */
   distPct: number;
   /** unix seconds of the last bar the screen read */
   asOf: number;
@@ -89,13 +89,13 @@ export function setupOf(sym: string, raw: DailyBar[]): Setup | null {
     entry = hi;
     stop = hi - STOP_ATR * atr;
     target = hi + half;
-    distPct = ((hi - c) / c) * 100;
+    distPct = ((hi - c) / hi) * 100;
   } else if (c >= lo && c <= lo * (1 + NEAR_PCT / 100) && c < avg) {
     side = "short";
     entry = lo;
     stop = lo + STOP_ATR * atr;
     target = lo - half;
-    distPct = ((c - lo) / c) * 100;
+    distPct = ((c - lo) / lo) * 100;
   }
   if (!side || !(stop > 0) || !(target > 0)) return null;
 
@@ -141,4 +141,4 @@ export function isSetupId(id: string): boolean {
 
 /** The symbols the screen reads: the desk's liquid core list (the same one
  *  the AI ideas read), a few more large caps and broad ETFs. Fixed so the screen is the same every day. */
-export const SETUP_UNIVERSE: readonly string[] = ["SPY", "QQQ", "IWM", "AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "TSLA", "AMD", "JPM", "NFLX", "AVGO", "COST", "XOM", "LLY", "BAC", "DIA", "XLE", "XLF", "SMH"];
+export const SETUP_UNIVERSE: readonly string[] = ["SPY", "QQQ", "IWM", "AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "TSLA", "AMD", "JPM", "NFLX", "AVGO", "COST", "XOM", "LLY", "BAC", "ORCL", "CRM", "ADBE", "INTC", "QCOM", "MU", "PLTR", "UBER", "DIS", "WMT", "HD", "UNH", "V", "MA", "GS", "CVX", "BA", "KO", "DIA", "XLE", "XLF", "XLK", "SMH"];
