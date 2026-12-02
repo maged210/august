@@ -1,6 +1,8 @@
 import { type NextRequest } from "next/server";
 import { readHeadlines } from "@/lib/headlines";
-import { wireBody } from "@/lib/wire";
+import { readLiveIdeas } from "@/lib/ideas";
+import { tagHeadlines } from "@/lib/news-tickers";
+import { wireBody, wireOk } from "@/lib/wire";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +28,21 @@ export async function GET(req: NextRequest): Promise<Response> {
   // L11 — three answers, not two: rows, rows-with-the-dead-feeds-named
   // (`degraded`), or 503 with the cause. An empty list now means the wires
   // published nothing, and only that.
-  const { body, status } = wireBody(await readHeadlines(), "headlines");
+  //
+  // revival/p4-news — every row also carries `tickers` (lib/news-tickers: the
+  // maintained list + the live book's instruments) and, when a matched ticker
+  // is in the live book, `relatedIdeaId` + `relatedTicker` (absent otherwise).
+  // Additive: every pre-existing field keeps its name and meaning. The book is
+  // a READ (no write); when it can't be read the rows still carry tickers from
+  // the maintained list, and `relatedUnavailable` names why no row can carry a
+  // related idea — a missing link is never passed off as "no related idea".
+  const [news, book] = await Promise.all([readHeadlines(), readLiveIdeas()]);
+  const read =
+    news.state === "ok"
+      ? wireOk(tagHeadlines(news.rows, book.state === "ok" ? book.rows : []), news.failed)
+      : news;
+  const extra = book.state === "ok" ? {} : { relatedUnavailable: book.reason };
+  const { body, status } = wireBody(read, "headlines", extra);
   return Response.json(body, {
     status,
     headers: {
