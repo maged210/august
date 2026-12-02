@@ -8,8 +8,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getIdea, relativeTime, toPublicIdea } from "@/lib/ideas";
 import { isPublicIdea, outcomeWord, shareDescription, shareTitle } from "@/lib/idea-share";
-import { sideOf, statusOf, statusText } from "@/lib/idea-card";
-import { presentAs } from "@/lib/tiers";
+import { statusOf, statusText } from "@/lib/idea-card";
+import { cell, glanceOf } from "@/lib/idea-glance";
 import Disclaimer from "@/components/Disclaimer";
 import ShareButtons from "@/components/ShareButtons";
 import "@/app/today.css";
@@ -46,8 +46,7 @@ export default async function IdeaPage({ params }: Params) {
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? "https";
   const url = host ? `${proto}://${host}/ideas/${encodeURIComponent(idea.id)}` : `/ideas/${encodeURIComponent(idea.id)}`;
-  const as = presentAs(idea);
-  const side = sideOf(idea);
+  const g = glanceOf(idea);
   const chip = statusOf(idea);
   const now = Date.now();
   return (
@@ -59,27 +58,55 @@ export default async function IdeaPage({ params }: Params) {
         <article className="td-card ip-card" aria-label={`${idea.instrument} idea`}>
           <div className="ti-top">
             <h1 className="ti-sym ip-sym">{idea.instrument}</h1>
-            <span className={`ti-kind ti-kind-${as.toLowerCase()}`}>{as === "WATCH" ? "WATCH" : side?.side ?? "TRADE"}</span>
+            <span className={`ti-kind ti-kind-${g.side === "WATCH" ? "watch" : "trade"} ti-side-${g.side.toLowerCase()}`}>{g.side}</span>
             <span className={`ti-status tone-${chip.tone}`}>
               {idea.outcome ? outcomeWord(idea.outcome.result) : statusText(chip)}
             </span>
           </div>
-          <p className="ti-thesis ip-thesis">{idea.thesis}</p>
-          <dl className="ti-levels">
-            <div>
-              <dt>Entry</dt>
-              <dd>{idea.entry}</dd>
-            </div>
-            <div>
-              <dt>Target</dt>
-              <dd>{idea.target?.trim() || "not stated"}</dd>
-            </div>
-            <div>
-              <dt>Stop</dt>
-              <dd>{idea.stop?.trim() || "not stated"}</dd>
-            </div>
-          </dl>
-          {as === "WATCH" ? <p className="ti-watchnote">No crossable level stated yet, so this is a watch, not a trade.</p> : null}
+          {g.side !== "WATCH" ? (
+            <dl className="ti-nums ip-nums">
+              <div>
+                <dt>Entry</dt>
+                <dd>
+                  {g.entry ? (
+                    <>
+                      <span className="ti-dir" aria-label={g.entry.dir}>{g.entry.dir === "above" ? "↑" : "↓"}</span>
+                      {cell(g.entry.level)}
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Target</dt>
+                <dd className="ti-up">{cell(g.target)}</dd>
+              </div>
+              <div>
+                <dt>Stop</dt>
+                <dd className="ti-down">{cell(g.stop)}</dd>
+              </div>
+            </dl>
+          ) : null}
+          <p className="ti-line">{g.line}</p>
+          <details className="ti-why ip-why" open>
+            <summary>Why</summary>
+            <p className="ti-thesis ip-thesis">{idea.thesis}</p>
+            <dl className="ti-levels ip-stated">
+              <div>
+                <dt>Entry as stated</dt>
+                <dd>{idea.entry?.trim() || "not stated"}</dd>
+              </div>
+              <div>
+                <dt>Target as stated</dt>
+                <dd>{idea.target?.trim() || "not stated"}</dd>
+              </div>
+              <div>
+                <dt>Stop as stated</dt>
+                <dd>{idea.stop?.trim() || "not stated"}</dd>
+              </div>
+            </dl>
+          </details>
           {idea.outcome ? (
             <p className="td-meta">
               {outcomeWord(idea.outcome.result)}: {idea.outcome.reason}

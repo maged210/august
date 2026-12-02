@@ -45,7 +45,7 @@ function sourceLine(idea: Idea, byIdeaId: Map<string, TranscriptRecord>): string
     const date = new Date(rec.receivedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     return `${rec.source || "pasted"} · ${date}`;
   }
-  return idea.source === "manual" ? "manual" : "pasted";
+  return idea.source === "manual" ? "manual" : idea.source === "august" ? "August AI" : "pasted";
 }
 
 /** >3× either way — the same rule as lib/ideas' QUOTE_SUSPECT guard */

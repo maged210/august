@@ -22,6 +22,7 @@ import { degradedLine } from "@/lib/wire";
 import { fmtEtClock, useIntelRead } from "@/lib/use-intel-read";
 import {
   BREAKEVEN_FORMULA,
+  CHANCE_FORMULA,
   DEBIT_FORMULA,
   MAX_GAIN_FORMULA,
   MAX_LOSS_FORMULA,
@@ -44,7 +45,14 @@ export type OptionsIdeasCardProps = {
   pollMs?: number;
 };
 
-const CALC_TITLE = [DEBIT_FORMULA, MAX_LOSS_FORMULA, MAX_GAIN_FORMULA, BREAKEVEN_FORMULA, RR_FORMULA].join(" · ");
+const CALC_TITLE = [DEBIT_FORMULA, MAX_LOSS_FORMULA, MAX_GAIN_FORMULA, BREAKEVEN_FORMULA, RR_FORMULA, CHANCE_FORMULA].join(" · ");
+
+/** "2027-01-15" → "Jan 15" (the expiry is a date, not a moment — no zone math) */
+function fmtExpiry(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}`;
+}
 
 export default function OptionsIdeasCard({
   endpoint = "/api/intel/options-ideas",
@@ -63,7 +71,9 @@ export default function OptionsIdeasCard({
   return (
     <section className="td-card op-card" aria-label="Options ideas">
       <div className="td-head">
-        <h2 className="td-label">Options ideas</h2>
+        <h2 className="td-label">
+          Options slips <span className="op-premium" title="Premium tier preview, free for now">Premium</span>
+        </h2>
         {read.state === "ok" ? (
           <span className="td-chips">
             <DataTag kind="delayed" detail="Cboe" title={stamp ? `Cboe delayed chain · source stamp ${stamp}` : "Cboe delayed chain"} />
@@ -101,55 +111,60 @@ export default function OptionsIdeasCard({
         </>
       ) : (
         <>
-          <ul className="td-rows op-rows">
-            {rows.map((r) => (
-              <li key={r.ideaId} className="op-row">
-                <div className="op-row-head">
-                  <span className="td-tkr">{r.instrument}</span>
-                  <span className={`op-side ${r.levels.side === "long" ? "up" : "down"}`}>
-                    {r.strategy === "call debit spread" ? "Call debit spread" : "Put debit spread"}
-                  </span>
-                  <span className="td-num op-legs">
-                    {legsLine(r)} · {r.dte}d
-                  </span>
-                </div>
-                <dl className="op-figs">
-                  <div>
-                    <dt>Net debit</dt>
-                    <dd className="td-num">
-                      {fmtLevel(r.debit)} <span className="td-muted">({fmtDollars(r.maxLoss)})</span>
-                    </dd>
+          <ul className="op-slips">
+            {rows.map((r) => {
+              const up = r.levels.side === "long";
+              const pays = r.maxLoss > 0 ? (r.maxGain + r.maxLoss) / r.maxLoss : null;
+              const chance = r.chanceOfProfit;
+              return (
+                <li key={r.ideaId} className="op-slip">
+                  <div className="op-slip-top">
+                    <span className="op-slip-sym">{r.instrument}</span>
+                    <span className={`op-slip-dir ${up ? "up" : "down"}`}>{up ? "▲ Rises" : "▼ Falls"}</span>
+                    <span className="op-slip-exp">by {fmtExpiry(r.expiry)}</span>
                   </div>
-                  <div>
-                    <dt>Max gain</dt>
-                    <dd className="td-num up">{fmtDollars(r.maxGain)}</dd>
+                  <div className="op-slip-odds">
+                    <div className="op-slip-chance" title={CHANCE_FORMULA}>
+                      <span className="op-slip-big">{chance !== null ? `${Math.round(chance * 100)}%` : "—"}</span>
+                      <span className="op-slip-cap">{chance !== null ? "chance of profit" : "chance not available"}</span>
+                    </div>
+                    <div className="op-slip-pay">
+                      <span className="op-slip-big">{pays !== null ? `${pays.toFixed(1)}×` : "—"}</span>
+                      <span className="op-slip-cap">pays back</span>
+                    </div>
                   </div>
-                  <div>
-                    <dt>Max loss</dt>
-                    <dd className="td-num down">{fmtDollars(r.maxLoss)}</dd>
-                  </div>
-                  <div>
-                    <dt>Breakeven</dt>
-                    <dd className="td-num">{fmtLevel(r.breakeven)}</dd>
-                  </div>
-                  <div>
-                    <dt>Reward/risk</dt>
-                    <dd className="td-num">{r.rewardRisk.toFixed(2)}</dd>
-                  </div>
-                </dl>
-                <p className="td-meta op-from">
-                  From the {r.levels.side} call: entry {fmtLevel(r.levels.entry)} → target {fmtLevel(r.levels.target)}, stop{" "}
-                  {fmtLevel(r.levels.stop)}. Buy {r.long.strike} {r.long.right} at {fmtLevel(r.long.ask ?? NaN)} ask, sell{" "}
-                  {r.short.strike} {r.short.right} at {fmtLevel(r.short.bid ?? NaN)} bid
-                  {r.debitMid !== null ? ` · mid ${fmtLevel(r.debitMid)}` : ""}.
-                </p>
-              </li>
-            ))}
+                  {chance !== null ? (
+                    <div className="op-slip-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.max(3, Math.round(chance * 100))}%` }} />
+                    </div>
+                  ) : null}
+                  <p className="op-slip-line">
+                    Risk <strong className="down">{fmtDollars(r.maxLoss)}</strong> to win up to{" "}
+                    <strong className="up">{fmtDollars(r.maxGain)}</strong> if {r.instrument} is{" "}
+                    {up ? "above" : "below"} {fmtLevel(r.short.strike)} at expiry.
+                  </p>
+                  <details className="op-slip-more">
+                    <summary>How it&apos;s built</summary>
+                    <p className="td-meta">
+                      {r.strategy === "call debit spread" ? "Call debit spread" : "Put debit spread"}: {legsLine(r)} · {r.dte} days.
+                      Buy {r.long.strike} {r.long.right} at {fmtLevel(r.long.ask ?? NaN)} ask, sell {r.short.strike} {r.short.right} at{" "}
+                      {fmtLevel(r.short.bid ?? NaN)} bid. Net debit {fmtLevel(r.debit)}
+                      {r.debitMid !== null ? ` (mid ${fmtLevel(r.debitMid)})` : ""}, breakeven {fmtLevel(r.breakeven)}, reward/risk{" "}
+                      {r.rewardRisk.toFixed(2)}.
+                    </p>
+                    <p className="td-meta">
+                      From the {r.levels.side} call: entry {fmtLevel(r.levels.entry)} → target {fmtLevel(r.levels.target)}, stop{" "}
+                      {fmtLevel(r.levels.stop)}. Chance is an estimate from implied volatility, not a promise.
+                    </p>
+                  </details>
+                </li>
+              );
+            })}
           </ul>
           {gap ? <p className="td-meta">{gap}</p> : null}
           <p className="op-note">
-            <strong>{NOT_A_RECOMMENDATION}.</strong> Quotes DELAYED (Cboe); debit, max gain/loss, breakeven and
-            reward/risk CALCULATED from them per one contract, at the natural price.
+            <strong>{NOT_A_RECOMMENDATION}.</strong> Quotes DELAYED (Cboe). Risk, win, payback and chance of profit are
+            CALCULATED per one contract at the natural price; the chance is an estimate from implied volatility.
           </p>
           <Disclaimer block={false} className="aug-disc-card" />
         </>

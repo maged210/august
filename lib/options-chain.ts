@@ -75,7 +75,16 @@ export function parseCboeChain(raw: unknown, symbol: string, fetchedAt: number):
     const r = o as Record<string, unknown>;
     const occ = parseOcc(String(r.option ?? ""));
     if (!occ || occ.root !== root) continue;
-    quotes.push({ right: occ.right, strike: occ.strike, expiry: occ.expiry, bid: px(r.bid), ask: px(r.ask) });
+    const iv = px(r.iv);
+    quotes.push({
+      right: occ.right,
+      strike: occ.strike,
+      expiry: occ.expiry,
+      bid: px(r.bid),
+      ask: px(r.ask),
+      // implied volatility as a decimal (0.35 = 35%); kept only when plausible
+      ...(iv !== null && iv > 0.01 && iv < 5 ? { iv } : {}),
+    });
   }
   if (quotes.length === 0) return { ok: false, reason: `the chain listed no standard ${root} contracts` };
 

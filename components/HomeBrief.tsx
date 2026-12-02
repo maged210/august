@@ -53,6 +53,7 @@ import Disclaimer from "@/components/Disclaimer";
 import NewsList from "@/components/NewsList";
 import PitTeaser from "@/components/PitTeaser";
 import TodaysIdeas from "@/components/TodaysIdeas";
+import StartHere from "@/components/StartHere";
 import OptionsIdeasCard from "@/components/OptionsIdeasCard";
 import WhatsMoving from "@/components/WhatsMoving";
 import "@/app/news.css";
@@ -376,11 +377,23 @@ export default function HomeBrief({
         </span>
       </div>
 
-      {/* REVIVAL-P2 — the front page leads with today's ideas */}
-      <TodaysIdeas live={live} liveErr={liveErr} clock={clock} onAsk={onAsk} />
+      {/* REVIVAL-P8 — new visitors: what this is, how to read it, where to jump */}
+      <StartHere />
 
-      {/* REVIVAL-P3 — options ideas built from the live calls */}
-      <OptionsIdeasCard />
+      {/* REVIVAL-P2 — the front page leads with today's ideas */}
+      <div id="ideas" className="sh-anchor">
+        <TodaysIdeas live={live} liveErr={liveErr} clock={clock} onAsk={onAsk} />
+      </div>
+
+      {/* REVIVAL-P3/P8 — options as slips, built from the live calls */}
+      <div id="options" className="sh-anchor">
+        <OptionsIdeasCard />
+      </div>
+
+      {/* WHAT'S MOVING — sectors and the day's movers (REVIVAL-P8: moved up) */}
+      <div id="moving" className="sh-anchor">
+        <WhatsMoving />
+      </div>
 
       {/* MARKET REGIME — calculated, explainable, never advice */}
       <section className="td-card td-regime" aria-label="Market regime">
@@ -441,8 +454,6 @@ export default function HomeBrief({
       {/* THE COMMAND BAR — under THE CALL; its one answer card rides with it */}
       {askBar}
 
-      {/* WHAT'S MOVING — sectors and the day's movers; Pulse rides inside */}
-      <WhatsMoving />
       {/* PULSE — one row per symbol, always; a symbol with no fresh price says so */}
       <section className="td-card" aria-label="Pulse">
         <div className="td-head">
@@ -477,7 +488,7 @@ export default function HomeBrief({
       {deskFeed ? (
         /* P2 ALTERNATIVE (env-flagged, OFF by default) — the desk's own tape
            instead of third-party headlines: stored records, as-of per row */
-        <section className="td-card" aria-label="From the desk">
+        <section id="news" className="td-card sh-anchor" aria-label="From the desk">
           <div className="td-head">
             <h2 className="td-label">From the desk</h2>
             {tapeErr !== null ? (
@@ -516,7 +527,9 @@ export default function HomeBrief({
       ) : (
         /* WHAT'S BEING SAID — REVIVAL-P4/P2: ticker chips, related ideas and
            the source on every row (components/NewsList, its own 5 min read) */
-        <NewsList onAsk={onAsk} limit={6} />
+        <div id="news" className="sh-anchor">
+          <NewsList onAsk={onAsk} limit={6} />
+        </div>
       )}
 
       {/* NEXT — the next high-impact print, counting down */}

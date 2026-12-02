@@ -15,8 +15,12 @@ production. Each box is a step for the owner, or a check to run on the preview.
       off on previews unless `PREVIEW_WRITES=1`).
 
 ## Settings only the owner can change (production env vars)
-- [ ] `INGEST_CHANNELS`: the YouTube channel IDs (UC…) to read each day. Empty
-      means the daily intake stays off.
+- [ ] `INGEST_CHANNELS`: optional. Unset reads Stocked Up (your pick). Set a
+      comma list of channel IDs (UC…) to change it, or `off` to stop it.
+- [ ] `TRANSCRIPT_PROVIDER_API_KEY`: the video intake needs it to read what a
+      video says. Without it the intake skips with that reason.
+- [ ] `AI_IDEAS_DAILY_BUDGET`: August's own drafts a day, default 3, max 10,
+      `0` to stop them. Needs the Anthropic key.
 - [ ] `INGEST_DAILY_BUDGET`: videos a day, default 3, max 10.
 - [ ] `IDEA_EXPIRE_DAYS`: how long a call has before it is graded EXPIRED,
       default 30.

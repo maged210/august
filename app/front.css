@@ -205,3 +205,110 @@
   .ip-page { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
   .ip-btn { min-height: 44px; }
 }
+
+/* P5b — THE GLANCE. Three big numbers, one line, one button; the write-up
+   folds under "Why". Built for a thumb on a phone, calm on a desktop. */
+.ti-side-long { color: var(--paper-up); border-color: rgb(var(--paper-up-rgb) / 0.4); }
+.ti-side-short { color: var(--paper-down); border-color: rgb(var(--paper-down-rgb) / 0.4); }
+.ti-nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.ti-nums div {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--paper-radius-sm);
+  background: var(--panel);
+  border: 1px solid var(--paper-rule);
+}
+.ti-nums dt {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-mute);
+}
+.ti-nums dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--paper-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ti-nums dd.ti-up { color: var(--paper-up); }
+.ti-nums dd.ti-down { color: var(--paper-down); }
+.ti-dir { margin-right: 3px; color: var(--paper-mute); }
+.ti-line { margin: 4px 0 0; font-size: 0.92rem; color: var(--paper-ink); }
+.ti-g .ti-foot { display: flex; align-items: flex-start; gap: 12px; margin-top: 10px; }
+.ti-go {
+  display: inline-grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--paper-accent);
+  color: var(--paper-stage);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  flex: none;
+}
+.ti-go:focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
+.ti-why { flex: 1; min-width: 0; }
+.ti-why > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--paper-mute);
+  font-size: 0.88rem;
+}
+.ti-why > summary::-webkit-details-marker { display: none; }
+.ti-why > summary::after { content: " ▾"; }
+.ti-why[open] > summary::after { content: " ▴"; }
+.ti-why .ti-thesis { margin: 4px 0 0; }
+.ti-whymeta { margin: 6px 0 0; font-size: 0.8rem; color: var(--paper-mute); }
+.ip-nums dd { font-size: 1.3rem; }
+.ip-why { margin-top: 12px; }
+.ip-stated dt { text-transform: none; }
+
+@media (max-width: 700px) {
+  .ti-nums { gap: 6px; }
+  .ti-nums div { padding: 7px 8px; }
+  .ti-nums dd { font-size: 0.98rem; }
+  /* the terminal's cards keep the question and the numbers; the excerpt
+     waits for the idea page */
+  .v4-ic-excerpt { display: none; }
+}
+
+/* REVIVAL-P8 — start here, for new visitors; the jump row; anchors */
+.sh-anchor { scroll-margin-top: 72px; }
+.sh-card {
+  border-radius: 16px; padding: 16px 18px; margin: 0 0 12px;
+  background: linear-gradient(135deg, rgb(var(--paper-up-rgb) / 0.14), rgb(var(--paper-up-rgb) / 0.03));
+  border: 1px solid rgb(var(--paper-up-rgb) / 0.3);
+}
+.sh-kicker { margin: 0 0 4px; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--paper-up); font-weight: 700; }
+.sh-title { margin: 0 0 10px; font-size: 1.35rem; line-height: 1.2; font-weight: 700; }
+.sh-steps { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 4px; font-size: 0.95rem; }
+.sh-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sh-note { font-size: 0.75rem; opacity: 0.7; }
+.sh-hide {
+  min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; cursor: pointer; font-weight: 600;
+  background: var(--paper-up); color: var(--paper-stage);
+}
+.sh-jump {
+  position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; margin-bottom: 8px;
+  background: var(--paper-stage); backdrop-filter: blur(8px); -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.sh-jump::-webkit-scrollbar { display: none; }
+.sh-jump a {
+  flex: 0 0 auto; min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgb(var(--paper-up-rgb) / 0.3); text-decoration: none; color: inherit; font-size: 0.85rem; font-weight: 600;
+}
+@media (min-width: 900px) { .sh-title { font-size: 1.6rem; } .sh-jump { position: static; } }

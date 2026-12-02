@@ -40,6 +40,8 @@ export type OptionQuote = {
   expiry: string;
   bid: number | null;
   ask: number | null;
+  /** implied volatility as a decimal, when the source gave a plausible one */
+  iv?: number;
 };
 
 export type OptionChain = {
@@ -226,6 +228,10 @@ export type DebitVertical = {
   maxLoss: number;
   breakeven: number;
   rewardRisk: number;
+  /** CALCULATED estimate, 0–1: the chance the underlying finishes past the
+   *  breakeven at expiry, from the bought leg's implied volatility
+   *  (lognormal, no drift). Null when the chain gave no IV or no price. */
+  chanceOfProfit: number | null;
 };
 
 export type SpreadResult = { ok: true; spread: DebitVertical } | { ok: false; reason: string };
@@ -312,8 +318,31 @@ export function buildVertical(chain: OptionChain, levels: IdeaLevels, now: numbe
       maxLoss: r2(maxLoss),
       breakeven: r2(right === "C" ? kLong + debit : kLong - debit),
       rewardRisk: r2(maxGain / maxLoss),
+      chanceOfProfit: chanceBeyond(u, right === "C" ? kLong + debit : kLong - debit, qLong.iv, pick.dte, right),
     },
   };
+}
+
+/** PURE. Standard normal CDF (Abramowitz–Stegun 7.1.26, |err| < 1.5e-7). */
+export function normCdf(x: number): number {
+  const z = Math.abs(x) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * z);
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+  return x >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+}
+
+export const CHANCE_FORMULA =
+  "chance of profit ≈ N(±d2), d2 = [ln(price ÷ breakeven) − σ²t/2] ÷ σ√t, σ = bought leg's implied volatility, t = days ÷ 365";
+
+/** PURE. Chance the underlying finishes beyond `breakeven` (above for calls,
+ *  below for puts) at expiry. Null when any input is missing or not sane. */
+export function chanceBeyond(price: number | null, breakeven: number, iv: number | null | undefined, dte: number, right: OptionRight): number | null {
+  if (!finite(price) || price <= 0 || !(breakeven > 0) || !finite(iv ?? null) || !(dte > 0)) return null;
+  const s = iv as number;
+  const t = dte / 365;
+  const d2 = (Math.log(price / breakeven) - (s * s * t) / 2) / (s * Math.sqrt(t));
+  const p = right === "C" ? normCdf(d2) : normCdf(-d2);
+  return Math.round(p * 1000) / 1000;
 }
 
 // ── the book → rows ───────────────────────────────────────────────────────────

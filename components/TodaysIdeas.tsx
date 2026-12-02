@@ -8,8 +8,9 @@
 
 import type { PublicIdea } from "@/lib/ideas";
 import { relativeTime } from "@/lib/ideas";
-import { sideOf, statusOf, statusText, thesisExcerpt } from "@/lib/idea-card";
-import { emptyTodayLine, groupByTier, presentAs, TIER_LABEL } from "@/lib/tiers";
+import { statusOf, statusText, thesisExcerpt } from "@/lib/idea-card";
+import { cell, glanceOf } from "@/lib/idea-glance";
+import { emptyTodayLine, groupByTier, TIER_LABEL } from "@/lib/tiers";
 import DataTag from "@/components/DataTag";
 
 const MAX = 5;
@@ -19,53 +20,68 @@ export function ideaHref(id: string): string {
 }
 
 function IdeaTile({ idea, clock, onAsk }: { idea: PublicIdea; clock: number; onAsk?: (q: string) => void }) {
-  const as = presentAs(idea);
-  const side = sideOf(idea);
+  // P5b — THE GLANCE: ticker, side, three numbers, one line, one button. The
+  // write-up waits behind "Why" so a phone reads the card in a second.
+  const g = glanceOf(idea);
   const chip = statusOf(idea);
   return (
-    <li className={`ti-card ti-${as.toLowerCase()}`}>
+    <li className={`ti-card ti-g ti-${g.side.toLowerCase()}`}>
       <div className="ti-top">
         <a className="ti-sym" href={ideaHref(idea.id)}>
-          {idea.instrument}
+          {g.sym}
         </a>
-        <span className={`ti-kind ti-kind-${as.toLowerCase()}`}>{as === "WATCH" ? "WATCH" : side?.side ?? "TRADE"}</span>
+        <span className={`ti-kind ti-kind-${g.side === "WATCH" ? "watch" : "trade"} ti-side-${g.side.toLowerCase()}`}>{g.side}</span>
         <span className={`ti-status tone-${chip.tone}`}>{statusText(chip)}</span>
       </div>
-      <p className="ti-thesis">{thesisExcerpt(idea.thesis, 160)}</p>
-      {as === "TRADE" ? (
-        <dl className="ti-levels">
+      {g.side !== "WATCH" ? (
+        <dl className="ti-nums">
           <div>
             <dt>Entry</dt>
-            <dd>{idea.entry}</dd>
+            <dd>
+              {g.entry ? (
+                <>
+                  <span className="ti-dir" aria-label={g.entry.dir}>{g.entry.dir === "above" ? "↑" : "↓"}</span>
+                  {cell(g.entry.level)}
+                </>
+              ) : (
+                "—"
+              )}
+            </dd>
           </div>
           <div>
             <dt>Target</dt>
-            <dd>{idea.target?.trim() || "not stated"}</dd>
+            <dd className="ti-up">{cell(g.target)}</dd>
           </div>
           <div>
             <dt>Stop</dt>
-            <dd>{idea.stop?.trim() || "not stated"}</dd>
+            <dd className="ti-down">{cell(g.stop)}</dd>
           </div>
         </dl>
-      ) : (
-        <p className="ti-watchnote">No crossable level stated yet, so this is a watch, not a trade.</p>
-      )}
+      ) : null}
+      <p className="ti-line">{g.line}</p>
       <div className="ti-foot">
-        <span>stated {relativeTime(idea.updatedAt, clock)}</span>
-        <span className="ti-actions">
-          {onAsk ? (
-            <button
-              type="button"
-              className="td-textbtn"
-              onClick={() => onAsk(`Walk me through the ${idea.instrument} idea: ${thesisExcerpt(idea.thesis, 200)}`)}
-            >
-              Ask August →
-            </button>
-          ) : null}
-          <a className="td-link" href={ideaHref(idea.id)}>
-            Open →
-          </a>
-        </span>
+        <a className="ti-go" href={ideaHref(idea.id)}>
+          Open
+        </a>
+        <details className="ti-why">
+          <summary>Why</summary>
+          <p className="ti-thesis">{thesisExcerpt(idea.thesis, 220)}</p>
+          <p className="ti-whymeta">
+            stated {relativeTime(idea.updatedAt, clock)}
+            {onAsk ? (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  className="td-textbtn"
+                  onClick={() => onAsk(`Walk me through the ${idea.instrument} idea: ${thesisExcerpt(idea.thesis, 200)}`)}
+                >
+                  Ask August
+                </button>
+              </>
+            ) : null}
+          </p>
+        </details>
       </div>
     </li>
   );

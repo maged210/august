@@ -5,7 +5,9 @@
 // row lands in the /admin queue and waits for the owner's approval.
 //
 // Guard rails, all on by default:
-//   INGEST_CHANNELS       comma-separated YouTube channel ids (UC…). Empty = OFF.
+//   INGEST_CHANNELS       comma-separated YouTube channel ids (UC…). Unset = the
+//                         default list (Stocked Up, the owner's pick 2026-12-02);
+//                         "off" = OFF.
 //   INGEST_DAILY_BUDGET   videos per New York day, default 3, max 10
 //   dedupe                by videoId (the transcript store + a seen-set here)
 //   window                only videos published in the last 48 hours
@@ -41,6 +43,19 @@ export function parseChannelList(raw: string | undefined): string[] {
     if (CHANNEL_RE.test(id) && !out.includes(id)) out.push(id);
   }
   return out;
+}
+
+/** The owner's pick (2026-12-02): Stocked Up, youtube.com/@StockedUp. */
+export const STOCKED_UP_CHANNEL = "UC-m6zNItyoDk5lSykDlhE4Q";
+export const DEFAULT_CHANNELS: readonly string[] = [STOCKED_UP_CHANNEL];
+
+/** PURE. The channels to read: the env list when set, "off" for none, and the
+ *  default list when the variable is unset or blank. */
+export function ingestChannels(raw: string | undefined): string[] {
+  const t = (raw ?? "").trim();
+  if (!t) return [...DEFAULT_CHANNELS];
+  if (t.toLowerCase() === "off") return [];
+  return parseChannelList(t);
 }
 
 export function dailyBudget(raw: string | undefined): number {
@@ -138,7 +153,7 @@ export type IngestRun = {
 };
 
 export async function readIngestLog(): Promise<{ configured: boolean; channels: string[]; budget: number; runs: IngestRun[] }> {
-  const channels = parseChannelList(process.env.INGEST_CHANNELS);
+  const channels = ingestChannels(process.env.INGEST_CHANNELS);
   const budget = dailyBudget(process.env.INGEST_DAILY_BUDGET);
   const redis = getRedis();
   if (!redis) return { configured: false, channels, budget, runs: [] };
@@ -217,10 +232,10 @@ async function processVideo(v: FeedVideo): Promise<IngestVideoResult> {
 
 /** One scheduled run. `deadline` is an epoch ms after which no new video starts. */
 export async function runIngest(now: number = Date.now(), deadline: number = now + 35_000): Promise<IngestRun> {
-  const channels = parseChannelList(process.env.INGEST_CHANNELS);
+  const channels = ingestChannels(process.env.INGEST_CHANNELS);
   const budget = dailyBudget(process.env.INGEST_DAILY_BUDGET);
   const run: IngestRun = { at: now, ran: false, channels: channels.length, budget, usedToday: 0, videos: [] };
-  if (!channels.length) return { ...run, reason: "no channels listed (INGEST_CHANNELS is empty)" };
+  if (!channels.length) return { ...run, reason: "turned off (INGEST_CHANNELS is off or has no valid ids)" };
   if (!writesAllowed()) return { ...run, reason: writesOffReason() };
   if (!process.env.TRANSCRIPT_PROVIDER_API_KEY) return { ...run, reason: "transcript provider key is not set" };
   if (!aiConfigured()) return { ...run, reason: "Anthropic key is not set" };

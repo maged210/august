@@ -37,7 +37,7 @@ export type IdeaStatus = "draft" | "review" | "live" | "closed" | "invalidated" 
 /** DESK-INBOX — why a human denied it. Fixed vocabulary, shown as a chip. */
 export type DenyReason = "no_level" | "not_a_call" | "duplicate" | "stale";
 export const DENY_REASONS: readonly DenyReason[] = ["no_level", "not_a_call", "duplicate", "stale"];
-export type IdeaSource = "manual" | "extracted";
+export type IdeaSource = "manual" | "extracted" | "august";
 export type IdeaRiskLevel = "low" | "medium" | "high";
 /** UX4 — the desk's stated direction. OPTIONAL and absent-by-default: the
  *  extraction pipeline only sets it when the speaker's language makes the
@@ -144,7 +144,7 @@ export const MAX_IDEAS = 500;
 
 export const IDEA_STATUSES: readonly IdeaStatus[] = ["draft", "review", "live", "closed", "invalidated", "denied"];
 export const MAX_THESIS_HISTORY = 10;
-export const IDEA_SOURCES: readonly IdeaSource[] = ["manual", "extracted"];
+export const IDEA_SOURCES: readonly IdeaSource[] = ["manual", "extracted", "august"];
 export const IDEA_RISKS: readonly IdeaRiskLevel[] = ["low", "medium", "high"];
 export const IDEA_SIDES: readonly IdeaSide[] = ["long", "short", "watch"];
 

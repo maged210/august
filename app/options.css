@@ -155,3 +155,33 @@
     display: none;
   }
 }
+
+/* REVIVAL-P8 — options as betting slips: the odds first, the math behind a tap. */
+.op-premium {
+  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px;
+  font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: middle;
+  color: #1a1203; background: linear-gradient(90deg, #e9c46a, #f4a261);
+}
+.op-slips { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 900px) { .op-slips { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
+.op-slip {
+  border: 1px solid var(--paper-hair); border-radius: 14px; padding: 12px 14px;
+  background: var(--paper-card, transparent);
+}
+.op-slip-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.op-slip-sym { font-family: var(--font-mono), ui-monospace, monospace; font-weight: 700; font-size: 1.05rem; }
+.op-slip-dir { font-size: 0.8rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.op-slip-exp { margin-left: auto; font-size: 0.8rem; opacity: 0.7; }
+.op-slip-odds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; }
+.op-slip-chance, .op-slip-pay { display: flex; flex-direction: column; }
+.op-slip-pay { align-items: flex-end; text-align: right; }
+.op-slip-big { font-family: var(--font-mono), ui-monospace, monospace; font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.op-slip-cap { font-size: 0.72rem; opacity: 0.7; text-transform: lowercase; }
+.op-slip-bar { height: 6px; border-radius: 999px; background: rgba(127,127,127,.18); overflow: hidden; margin-bottom: 8px; }
+.op-slip-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--paper-up); }
+.op-slip-line { margin: 0; font-size: 0.9rem; line-height: 1.35; }
+.op-slip-more { margin-top: 6px; }
+.op-slip-more > summary { cursor: pointer; font-size: 0.8rem; opacity: 0.75; list-style: none; min-height: 32px; display: flex; align-items: center; }
+.op-slip-more > summary::-webkit-details-marker { display: none; }
+.op-slip-more > summary::after { content: " ▾"; }
+.op-slip-more[open] > summary::after { content: " ▴"; }
