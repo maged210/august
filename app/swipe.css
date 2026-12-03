@@ -67,7 +67,7 @@ body:has(.swh) .tone-toggle { display: none; }
 .swh-tab:focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
 
 /* the deck */
-.dk { display: flex; flex-direction: column; min-height: calc(100dvh - 120px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); position: relative; }
+.dk { display: flex; flex-direction: column; min-height: calc(100dvh - 212px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); position: relative; }
 .dk-top { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 12px; }
 .dk-count {
   font: 600 0.74rem var(--font-sans), sans-serif;

@@ -16,6 +16,7 @@ import UnusualCard from "@/components/flow/UnusualCard";
 import StrategyFinder from "@/components/StrategyFinder";
 import MagnetsCard from "@/components/markets/MagnetsCard";
 import FollowButton from "@/components/flow/FollowButton";
+import WatchButton from "@/components/swipe/WatchButton";
 import TierTag from "@/components/flow/TierTag";
 import Disclaimer from "@/components/Disclaimer";
 import "@/app/today.css";
@@ -63,6 +64,7 @@ export default async function TickerPage({ params }: Params) {
         </Link>
         <div className="tk-title">
           <h1 className="tk-sym">{t}</h1>
+          <WatchButton ticker={t} />
           <FollowButton ticker={t} />
         </div>
         <nav className="tk-jump" aria-label="On this page">

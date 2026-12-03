@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import PaperTrades from "@/components/markets/PaperTrades";
+import Watchlist from "@/components/swipe/Watchlist";
 import { cleanTicker, parseSaved, removeSaved, SAVED_KEY, type SavedCard } from "@/lib/deck";
 import { readFollows } from "@/lib/follow-client";
 import { isSetupId } from "@/lib/setups";
@@ -62,6 +63,8 @@ export default function MeTab({ active }: { active: boolean }) {
         <button type="submit">Go</button>
       </form>
       {bad ? <p className="me-note">Type a ticker like NVDA.</p> : null}
+
+      <Watchlist />
 
       <PaperTrades active={active} />
 

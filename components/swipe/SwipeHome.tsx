@@ -19,6 +19,9 @@ import HeatMap from "@/components/markets/HeatMap";
 import EarningsCard from "@/components/markets/EarningsCard";
 import MagnetsCard from "@/components/markets/MagnetsCard";
 import Disclaimer from "@/components/Disclaimer";
+import TickerTape from "@/components/swipe/TickerTape";
+import BriefBar from "@/components/swipe/BriefBar";
+import BriefSheet, { BRIEF_AUTO_KEY, BRIEF_DAY_KEY } from "@/components/swipe/BriefSheet";
 import "@/app/swipe.css";
 
 type Tab = "today" | "flow" | "markets" | "congress" | "me";
@@ -36,12 +39,44 @@ function tabFromHash(): Tab {
   return h === "flow" || h === "markets" || h === "congress" || h === "me" ? h : "today";
 }
 
+const etToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+
 export default function SwipeHome() {
   const [tab, setTab] = useState<Tab>("today");
   const [seen, setSeen] = useState<Record<Tab, boolean>>({ today: true, flow: false, markets: false, congress: false, me: false });
+  const [brief, setBrief] = useState(false);
+
+  // the brief opens by itself on the first visit of each New York day, unless
+  // the reader turned that off; #brief opens it any time
+  useEffect(() => {
+    if (window.location.hash === "#brief") {
+      setBrief(true);
+      return;
+    }
+    if (tabFromHash() !== "today") return;
+    try {
+      if (window.localStorage.getItem(BRIEF_AUTO_KEY) === "off") return;
+      if (window.localStorage.getItem(BRIEF_DAY_KEY) === etToday()) return;
+    } catch {
+      return;
+    }
+    setBrief(true);
+  }, []);
+
+  const openBrief = useCallback(() => setBrief(true), []);
+  const closeBrief = useCallback(() => {
+    setBrief(false);
+    try {
+      window.localStorage.setItem(BRIEF_DAY_KEY, etToday());
+    } catch {
+      /* no storage */
+    }
+    if (window.location.hash === "#brief") window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, []);
 
   useEffect(() => {
     const sync = () => {
+      if (window.location.hash === "#brief") setBrief(true);
       const t = tabFromHash();
       setTab(t);
       setSeen((s) => (s[t] ? s : { ...s, [t]: true }));
@@ -61,8 +96,10 @@ export default function SwipeHome() {
 
   return (
     <div className="swh" data-tab={tab}>
+      <TickerTape />
       <main className="swh-main">
         <section className={`swh-pane${tab === "today" ? "" : " swh-off"}`} aria-label="Today's trades">
+          <BriefBar onOpen={openBrief} />
           <Deck onFlow={() => go("flow")} />
         </section>
 
@@ -112,6 +149,16 @@ export default function SwipeHome() {
           </section>
         ) : null}
       </main>
+
+      {brief ? (
+        <BriefSheet
+          onClose={closeBrief}
+          onMe={() => {
+            closeBrief();
+            go("me");
+          }}
+        />
+      ) : null}
 
       <nav className="swh-tabs" aria-label="Sections">
         {TABS.map((t) => (

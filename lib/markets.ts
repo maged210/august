@@ -474,6 +474,12 @@ async function getEcon(): Promise<EconEvent[]> {
   });
 }
 
+/** REVIVAL P15 — the whole week's free calendar, raw, cached 30 minutes.
+ *  lib/brief parses it. THROWS when the feed didn't answer. */
+export async function getEconWeekRaw(): Promise<unknown> {
+  return cached("econ-week", 30 * 60_000, () => getJson("https://nfs.faireconomy.media/ff_calendar_thisweek.json"));
+}
+
 export type ScreenQuote = { sym: string; price: number; chgPct: number; volume: number; avgVol: number };
 type Screeners = { gainers: ScreenQuote[]; losers: ScreenQuote[]; actives: ScreenQuote[] };
 async function getScreeners(): Promise<Screeners> {
