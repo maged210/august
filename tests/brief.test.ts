@@ -120,7 +120,7 @@ test("brief: the day in one sentence", () => {
     s,
     "Stocks are higher: the S&P 500 is +0.6% and 2 of 3 big names are up. Tech leads (+1.8%), Energy lags (−0.9%). Biggest big-name moves: NVDA +3.1%, XOM −1.2%.",
   );
-  assert.match(briefHeadline({ symbol: "SPY", name: "S&P 500", chgPct: -0.05 }, [], [], false), /^Stocks closed about flat/);
+  assert.equal(briefHeadline({ symbol: "SPY", name: "S&P 500", chgPct: 0.04 }, [], [], false), "Stocks closed about flat: the S&P 500 barely moved (+0.04%).");
   assert.equal(briefHeadline(null, [], [], true), "Market data is loading.");
 });
 

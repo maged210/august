@@ -217,7 +217,8 @@ export function briefHeadline(sp: MoveRow | null, stocks: MoveRow[], sectors: Mo
     const verb = open ? "are" : "closed";
     const lead = dir === "flat" ? `Stocks ${open ? "are" : "closed"} about flat` : `Stocks ${verb} ${dir}`;
     const up = stocks.filter((s) => s.chgPct > 0).length;
-    parts.push(`${lead}: the S&P 500 ${open ? "is" : "was"} ${pct(sp.chgPct)}${stocks.length ? ` and ${up} of ${stocks.length} big names ${open ? "are" : "were"} up` : ""}.`);
+    const spMove = Math.abs(sp.chgPct) < 0.05 ? `barely moved (${sp.chgPct >= 0 ? "+" : "−"}${Math.abs(sp.chgPct).toFixed(2)}%)` : `${open ? "is" : "was"} ${pct(sp.chgPct)}`;
+    parts.push(`${lead}: the S&P 500 ${spMove}${stocks.length ? ` and ${up} of ${stocks.length} big names ${open ? "are" : "were"} up` : ""}.`);
   }
   if (sectors.length >= 2) {
     const sorted = [...sectors].sort((a, b) => b.chgPct - a.chgPct);

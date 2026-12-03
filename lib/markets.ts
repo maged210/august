@@ -302,10 +302,20 @@ async function fetchYahooChart(symbol: string): Promise<Chart> {
   const q = r.indicators?.quote?.[0] || {};
   const price = num(meta.regularMarketPrice);
   const today = nowEtDate();
+  // crypto trades around the clock and Yahoo's daily bars run on UTC days, so
+  // the newest bar is the one still forming (it starts the evening before in
+  // New York time): the prior close is the bar before it, which is how Yahoo
+  // itself measures crypto's day change (REVIVAL P15 fix: crypto read ~0%)
+  const crypto = /-USD$/.test(String(meta.symbol || symbol));
   let pi = -1;
+  let skipped = false;
   for (let i = ts.length - 1; i >= 0; i--) {
     if (q.close?.[i] == null) continue;
-    if (etDate(ts[i]) < today) {
+    if (crypto && !skipped) {
+      skipped = true;
+      continue;
+    }
+    if (crypto || etDate(ts[i]) < today) {
       pi = i;
       break;
     }
