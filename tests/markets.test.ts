@@ -52,6 +52,9 @@ test("magnets: walls on the right side of the price, max pain minimises payout, 
   const best = Math.min(...m.rows.map((r) => pay(r.strike)));
   assert.equal(pay(m.maxPain as number), best);
   assert.deepEqual(chainExpiries(c), ["2026-12-18"]);
+  // a far-off strike outside the shown window can't be a wall
+  const far = magnetsFor(c, "2026-12-18", 0.08);
+  assert.equal(far.putWall, 95);
   const many = { ...m, rows: Array.from({ length: 60 }, (_, i) => ({ strike: 70 + i, callOI: i, putOI: 60 - i })) };
   const thin = thinRows({ ...many, maxPain: 70, callWall: 129, putWall: 100 }, 20);
   assert.equal(thin.length, 20);

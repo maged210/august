@@ -4,8 +4,10 @@
 // THE MATH (fixed, documented, nothing tuned):
 //   open interest = contracts still open at the prior close (the source's own
 //   figure; it updates once a day).
-//   call wall = the strike at or above the price with the most call OI.
-//   put wall  = the strike at or below the price with the most put OI.
+//   call wall = the strike at or above the price, within the shown window,
+//     with the most call OI.
+//   put wall  = the strike at or below the price, within the shown window,
+//     with the most put OI.
 //   max pain  = the expiry price at which the options' holders, all together,
 //     would collect the least: the strike S minimising
 //     Σ callOI(k) × max(0, S − k) + Σ putOI(k) × max(0, k − S).
@@ -30,7 +32,7 @@ export type Magnets = {
 };
 
 export const MAGNET_RULES =
-  "Open interest is the contracts still open at the prior close. Call wall: the strike at or above the price with the most call open interest. Put wall: the strike at or below with the most put open interest. Max pain: the expiry price at which option holders together would collect the least. Where contracts sit, not where the price will go.";
+  "Open interest is the contracts still open at the prior close. Call wall: the strike at or above the price (within 15%) with the most call open interest. Put wall: the strike at or below it (within 15%) with the most put open interest. Max pain: the expiry price at which option holders together would collect the least. Where contracts sit, not where the price will go.";
 
 /** PURE. The expiries the chain holds, soonest first. */
 export function chainExpiries(chain: OptionChain): string[] {
@@ -73,6 +75,7 @@ export function magnetsFor(chain: OptionChain, expiry: string, window = 0.15): M
     let cMax = 0;
     let pMax = 0;
     for (const r of all) {
+      if (r.strike < u * (1 - window) || r.strike > u * (1 + window)) continue;
       if (r.strike >= u && r.callOI > cMax) {
         cMax = r.callOI;
         callWall = r.strike;
