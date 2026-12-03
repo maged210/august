@@ -252,3 +252,35 @@ export async function fetchYahooChain(symbol: string, now = Date.now()): Promise
   const chain: OptionChain = { symbol: root, underlying: first.underlying, quotes, stamp: first.stamp, fetchedAt: now };
   return { ok: true, chain };
 }
+
+/** One authorised Yahoo JSON read on the same cookie + crumb session the
+ *  options chain uses (the quote endpoint wants it too). `path` starts with
+ *  "/" and carries its own query; the crumb is appended. Never throws; a
+ *  failure is NAMED with no URL and no upstream text. Not cached here. */
+export async function yahooJson(path: string, retried = false): Promise<{ ok: true; body: unknown } | { ok: false; reason: string }> {
+  const s = await getSession(retried);
+  if ("error" in s) return { ok: false, reason: s.error };
+  const url = `${HOST}${path}${path.includes("?") ? "&" : "?"}crumb=${encodeURIComponent(s.crumb)}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { "User-Agent": UA, Cookie: s.cookie, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(YAHOO_TIMEOUT_MS),
+    });
+  } catch (e) {
+    const timeout = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+    console.error("[yahoo-json] fetch failed:", e instanceof Error ? `${e.name}: ${e.message}` : e);
+    return { ok: false, reason: timeout ? `Yahoo gave no answer in ${YAHOO_TIMEOUT_MS / 1000}s` : "Yahoo couldn't be reached" };
+  }
+  if (res.status === 401 && !retried) return yahooJson(path, true);
+  if (!res.ok) {
+    console.error(`[yahoo-json] HTTP ${res.status}`);
+    return { ok: false, reason: `Yahoo answered HTTP ${res.status}` };
+  }
+  try {
+    return { ok: true, body: await res.json() };
+  } catch {
+    return { ok: false, reason: "Yahoo's answer couldn't be read" };
+  }
+}

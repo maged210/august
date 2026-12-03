@@ -9,12 +9,13 @@
 // "Not a recommendation" in rendered text whenever a trade is shown.
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import DataTag from "@/components/DataTag";
 import PayoffChart from "@/components/PayoffChart";
 import TierTag from "@/components/flow/TierTag";
 import { etDate, fmtDollars, NOT_A_RECOMMENDATION, type OptionChain } from "@/lib/options-ideas";
 import { POP_FORMULA } from "@/lib/payoff";
+import { addPaper, loadPaper, onPaperChange } from "@/lib/paper";
 import {
   FINDER_RULES,
   bigMoveTarget,
@@ -29,6 +30,7 @@ import {
 import "@/app/today.css";
 import "@/app/options.css";
 import "@/app/finder.css";
+import "@/app/markets.css";
 
 type Load = { state: "idle" } | { state: "pending" } | { state: "down"; reason: string } | { state: "ok"; chain: OptionChain; src: string };
 
@@ -56,6 +58,20 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
   const [target, setTarget] = useState("");
   const [expiry, setExpiry] = useState<string | null>(null);
   const [tilt, setTilt] = useState(0.5);
+  const [tracked, setTracked] = useState<Set<string>>(new Set());
+  const [wantOutlook, setWantOutlook] = useState<Outlook | null>(null);
+
+  useEffect(() => {
+    const sync = () => setTracked(new Set(loadPaper().map((p) => p.id)));
+    sync();
+    // a link like /t/NVDA?outlook=either#trade opens the finder on that outlook
+    const o = new URLSearchParams(window.location.search).get("outlook");
+    if (o && OUTLOOKS.some((x) => x.id === o)) setWantOutlook(o as Outlook);
+    return onPaperChange(sync);
+  }, []);
+
+  const wantRef = useRef<Outlook | null>(null);
+  wantRef.current = wantOutlook;
 
   useEffect(() => {
     let alive = true;
@@ -72,8 +88,10 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
         setLoad({ state: "ok", chain, src: typeof body.sourceShort === "string" ? body.sourceShort : "delayed" });
         const ex = defaultExpiry(expiriesOf(chain, etDate(Date.now())));
         setExpiry(ex?.expiry ?? null);
-        if (chain.underlying) setTarget(String(defaultTarget(chain.underlying, "bullish")));
-        setOutlook("bullish");
+        const o: Outlook = wantRef.current ?? "bullish";
+        const big = o === "either" && ex ? bigMoveTarget(chain, ex.expiry) : null;
+        if (chain.underlying) setTarget(String(big ?? defaultTarget(chain.underlying, o)));
+        setOutlook(o);
       })
       .catch(() => alive && setLoad({ state: "down", reason: "the options chain didn't answer in time" }));
     return () => {
@@ -237,6 +255,33 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
                     {i.cost >= 0 ? `Costs ${fmtDollars(i.cost)}` : `Pays you ${fmtDollars(-i.cost)} up front`} per contract at the natural price · max gain{" "}
                     {i.maxGain == null ? "no cap" : fmtDollars(i.maxGain)}
                   </p>
+                  {(() => {
+                    const id = `${symbol}|${ex?.expiry}|${i.legsText}`;
+                    const on = tracked.has(id);
+                    return (
+                      <button
+                        type="button"
+                        className={`mk-btn sf-track${on ? " on" : ""}`}
+                        disabled={on || !ex}
+                        onClick={() =>
+                          ex &&
+                          addPaper({
+                            id,
+                            symbol,
+                            name: i.name,
+                            legsText: i.legsText,
+                            expiry: ex.expiry,
+                            legs: i.pos.legs.map((l) => ({ right: l.right, strike: l.strike, qty: l.qty })),
+                            net: i.pos.net,
+                            savedAt: Date.now(),
+                            priceThen: price,
+                          })
+                        }
+                      >
+                        {on ? "Tracking on your Me tab" : "Track (practice)"}
+                      </button>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

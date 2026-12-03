@@ -3,7 +3,8 @@
 // REVIVAL P10 — THE SWIPE HOME (look A). Four tabs at the bottom, nothing on
 // top but the name: Today is the deck (one trade per card), Flow is the
 // unusual options feed and the options slips, Congress is the trade reports,
-// Me holds search, follows, saved cards, the theme and the way to the classic
+// Markets is the heat map, earnings ahead and price magnets,
+// Me holds search, paper trades, follows, saved cards, the theme and the way to the classic
 // desk. Few words by design; every number keeps its source tag.
 
 import { useCallback, useEffect, useState } from "react";
@@ -14,13 +15,17 @@ import CongressCard from "@/components/flow/CongressCard";
 import OptionsIdeasCard from "@/components/OptionsIdeasCard";
 import FlowSummaryCard from "@/components/flow/FlowSummaryCard";
 import StrategyFinder from "@/components/StrategyFinder";
+import HeatMap from "@/components/markets/HeatMap";
+import EarningsCard from "@/components/markets/EarningsCard";
+import MagnetsCard from "@/components/markets/MagnetsCard";
 import Disclaimer from "@/components/Disclaimer";
 import "@/app/swipe.css";
 
-type Tab = "today" | "flow" | "congress" | "me";
+type Tab = "today" | "flow" | "markets" | "congress" | "me";
 const TABS: { id: Tab; label: string; d: string }[] = [
   { id: "today", label: "Today", d: "M5 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5zM19 7v12" },
   { id: "flow", label: "Flow", d: "M4 16l5-5 4 4 7-8M15 7h5v5" },
+  { id: "markets", label: "Markets", d: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z" },
   { id: "congress", label: "Congress", d: "M3 20h18M5 20V10M9.5 20V10M14.5 20V10M19 20V10M3 10l9-6 9 6z" },
   { id: "me", label: "Me", d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];
@@ -28,12 +33,12 @@ const TABS: { id: Tab; label: string; d: string }[] = [
 function tabFromHash(): Tab {
   if (typeof window === "undefined") return "today";
   const h = window.location.hash.replace("#", "");
-  return h === "flow" || h === "congress" || h === "me" ? h : "today";
+  return h === "flow" || h === "markets" || h === "congress" || h === "me" ? h : "today";
 }
 
 export default function SwipeHome() {
   const [tab, setTab] = useState<Tab>("today");
-  const [seen, setSeen] = useState<Record<Tab, boolean>>({ today: true, flow: false, congress: false, me: false });
+  const [seen, setSeen] = useState<Record<Tab, boolean>>({ today: true, flow: false, markets: false, congress: false, me: false });
 
   useEffect(() => {
     const sync = () => {
@@ -71,6 +76,18 @@ export default function SwipeHome() {
             <StrategyFinder symbol="SPY" editable />
             <UnusualCard limit={20} />
             <OptionsIdeasCard limit={5} />
+          </section>
+        ) : null}
+
+        {seen.markets ? (
+          <section className={`swh-pane swh-scroll${tab === "markets" ? "" : " swh-off"}`} aria-label="Markets">
+            <header className="swh-head">
+              <span className="swh-logo">august</span>
+              <h1 className="swh-title">Markets</h1>
+            </header>
+            <HeatMap />
+            <EarningsCard />
+            <MagnetsCard symbol="SPY" editable />
           </section>
         ) : null}
 

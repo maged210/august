@@ -42,7 +42,7 @@ body:has(.swh) .tone-toggle { display: none; }
   bottom: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: color-mix(in srgb, var(--paper-card) 94%, transparent);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--paper-hair);
