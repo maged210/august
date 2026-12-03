@@ -129,7 +129,7 @@ export default function PaperTrades({ active = true }: { active?: boolean }) {
                       ) : m.ok ? (
                         <>
                           <b className={m.pnl > 0 ? "up" : m.pnl < 0 ? "down" : ""}>{signed(m.pnl)}</b>
-                          <i>{m.pnlPct != null ? `${m.pnlPct > 0 ? "+" : ""}${m.pnlPct}%` : ""}{m.expired ? " · expired" : ""}</i>
+                          <i>{m.pnlPct != null ? `${m.pnlPct > 0 ? "+" : m.pnlPct < 0 ? "−" : ""}${Math.abs(m.pnlPct)}%` : ""}{m.expired ? " · expired" : ""}</i>
                         </>
                       ) : (
                         <i title={m.reason}>no mark</i>

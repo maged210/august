@@ -6,7 +6,7 @@
 // stated level, it only lifts the number out of it.
 import type { PublicIdea } from "./ideas";
 import { parseEntryTrigger } from "./ideas";
-import { fmtLevel, numOf, sideOf } from "./idea-card";
+import { fmtDay, fmtLevel, numOf, sideOf } from "./idea-card";
 import { presentAs } from "./tiers";
 
 export type Glance = {
@@ -42,7 +42,12 @@ function lineOf(idea: GlanceInput, side: Glance["side"], entry: Glance["entry"])
   }
   if (side === "WATCH") return entry ? `Watch ${entry.dir} ${fmtLevel(entry.level)}. No full trade plan yet.` : "Watch only. No clear entry level yet.";
   const state = idea.evaluation?.state;
-  if (state === "TRIGGERED") return "In play now. The entry level has been crossed.";
+  // the crossing can be old, so say when it was seen rather than "in play now"
+  if (state === "TRIGGERED") {
+    const at = idea.evaluation?.at;
+    const day = at ? fmtDay(at).charAt(0) + fmtDay(at).slice(1).toLowerCase() : null;
+    return day ? `Entry level crossed, last checked ${day}. No result recorded yet.` : "Entry level crossed. No result recorded yet.";
+  }
   if (entry) return `Waiting for a move ${entry.dir} ${fmtLevel(entry.level)}.`;
   return "No clear entry level yet.";
 }

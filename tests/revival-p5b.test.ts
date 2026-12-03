@@ -21,9 +21,10 @@ test("glance: missing levels show a dash, never a zero", () => {
   assert.equal(cell(g.stop), "—");
 });
 
-test("glance: a triggered call says it's in play; a graded one says how it ended", () => {
-  const live = glanceOf({ ...base, evaluation: { state: "TRIGGERED", level: 360.8, dir: "below", price: 357, at: 1, reason: "" } } as never);
-  assert.match(live.line, /In play/);
+test("glance: a triggered call says when the crossing was seen, never 'in play now'; a graded one says how it ended", () => {
+  const live = glanceOf({ ...base, evaluation: { state: "TRIGGERED", level: 360.8, dir: "below", price: 357, at: Date.UTC(2026, 8, 9, 20), reason: "" } } as never);
+  assert.equal(live.line, "Entry level crossed, last checked Sep 9. No result recorded yet.");
+  assert.doesNotMatch(live.line, /in play/i);
   const done = glanceOf({ ...base, outcome: { result: "TARGET_HIT", at: 1, price: 330, r: 2.5, reason: "" } } as never);
   assert.equal(done.line, "Hit its target (+2.5R).");
 });

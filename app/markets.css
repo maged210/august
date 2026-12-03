@@ -4,7 +4,7 @@
 .mk-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 11px; background: rgb(127 127 127 / 0.09); }
 .mk-seg button { border: 0; background: none; border-radius: 8px; padding: 7px 12px; min-height: 34px; font: 600 0.8rem var(--font-sans), sans-serif; color: var(--paper-mute); cursor: pointer; }
 .mk-seg button.on { background: var(--paper-card); color: var(--paper-ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); }
-.mk-figs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+.mk-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
 .mk-figs div { display: flex; flex-direction: column; justify-content: center; }
 .mk-figs b { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.98rem; }
 .mk-figs i { font-style: normal; font-size: 0.66rem; color: var(--paper-mute); line-height: 1.15; }
@@ -22,7 +22,7 @@
 .mk-x { border: 0; background: none; font-size: 1.4rem; line-height: 1; color: var(--paper-mute); cursor: pointer; min-width: 36px; min-height: 36px; }
 
 /* heat map */
-.hm-idx { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 10px; }
+.hm-idx { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
 .hm-ix { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 10px; border: 1px solid var(--paper-hair); text-decoration: none; color: var(--paper-ink); }
 .hm-ix b { font-size: 0.68rem; font-weight: 600; color: var(--paper-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-ix span { font: 700 0.9rem var(--font-mono), ui-monospace, monospace; }

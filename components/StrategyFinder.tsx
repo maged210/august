@@ -67,11 +67,15 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
     // a link like /t/NVDA?outlook=either#trade opens the finder on that outlook
     const o = new URLSearchParams(window.location.search).get("outlook");
     if (o && OUTLOOKS.some((x) => x.id === o)) setWantOutlook(o as Outlook);
+    // …and ?by=YYYY-MM-DD starts on the first expiry on or after that day
+    const by = new URLSearchParams(window.location.search).get("by");
+    if (by && /^\d{4}-\d{2}-\d{2}$/.test(by)) wantByRef.current = by;
     return onPaperChange(sync);
   }, []);
 
   const wantRef = useRef<Outlook | null>(null);
   wantRef.current = wantOutlook;
+  const wantByRef = useRef<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -86,7 +90,9 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
         }
         const chain = body.chain as OptionChain;
         setLoad({ state: "ok", chain, src: typeof body.sourceShort === "string" ? body.sourceShort : "delayed" });
-        const ex = defaultExpiry(expiriesOf(chain, etDate(Date.now())));
+        const all = expiriesOf(chain, etDate(Date.now()));
+        const by = wantByRef.current;
+        const ex = (by ? all.find((e) => e.expiry >= by) : undefined) ?? defaultExpiry(all);
         setExpiry(ex?.expiry ?? null);
         const o: Outlook = wantRef.current ?? "bullish";
         const big = o === "either" && ex ? bigMoveTarget(chain, ex.expiry) : null;

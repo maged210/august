@@ -19,6 +19,8 @@ import "@/app/markets.css";
 
 type View = "stocks" | "sectors";
 
+const INDEX_LABEL: Record<string, string> = { SPY: "S&P 500", QQQ: "Nasdaq 100", DIA: "Dow 30", IWM: "Small caps" };
+
 export function moveColor(chg: number): { bg: string; ink: string } {
   const a = 0.14 + 0.76 * Math.min(1, Math.abs(chg) / 3);
   if (Math.abs(chg) < 0.05) return { bg: "rgb(127 127 127 / 0.12)", ink: "var(--paper-ink)" };
@@ -91,7 +93,7 @@ export default function HeatMap() {
               if (!r) return null;
               return (
                 <Link key={s} href={`/t/${s}`} className={`hm-ix ${r.chgPct > 0 ? "up" : r.chgPct < 0 ? "down" : ""}`}>
-                  <b>{r.name}</b>
+                  <b>{INDEX_LABEL[s] ?? s}</b>
                   <span>{pct(r.chgPct)}</span>
                 </Link>
               );

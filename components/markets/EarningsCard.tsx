@@ -127,7 +127,7 @@ export default function EarningsCard() {
                           <p className="td-meta">{r.note ?? "no options price for that date"}</p>
                         )}
                         <div className="mk-acts">
-                          <Link className="mk-btn primary" href={`/t/${r.symbol}?outlook=either#trade`}>
+                          <Link className="mk-btn primary" href={`/t/${r.symbol}?outlook=either${r.move ? `&by=${r.move.expiry}` : ""}#trade`}>
                             Trade the move
                           </Link>
                           <Link className="mk-btn" href={`/t/${r.symbol}`}>
