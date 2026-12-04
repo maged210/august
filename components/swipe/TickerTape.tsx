@@ -33,7 +33,8 @@ export default function TickerTape() {
   const read = useBrief();
   const rows = read.state === "ok" ? read.brief.tape : [];
   if (read.state === "pending") return <div className="tt tt-wait" aria-hidden />;
-  if (!rows.length) return null;
+  // keep the strip (it also holds the notch padding) when the tape can't load
+  if (!rows.length) return <div className="tt tt-wait tt-gone" aria-hidden />;
   return (
     <div className="tt" role="region" aria-label="Market tape, delayed quotes">
       <div className="tt-track">

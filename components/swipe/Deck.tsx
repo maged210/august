@@ -130,13 +130,6 @@ export default function Deck({ onFlow }: { onFlow: () => void }) {
 
   return (
     <div className="dk">
-      <header className="dk-top">
-        <span className="swh-logo">august</span>
-        {load.state === "ok" && cards.length ? (
-          <span className="dk-count">{card ? `${at + 1} of ${cards.length}` : "All done"}</span>
-        ) : null}
-      </header>
-
       <div className="dk-stage">
         {load.state === "loading" ? (
           <div className="dk-card dk-empty" aria-busy="true">
@@ -203,6 +196,9 @@ export default function Deck({ onFlow }: { onFlow: () => void }) {
         <span>Follow</span>
         <span>Save</span>
       </p>
+      {load.state === "ok" && cards.length ? (
+        <p className="dk-count">{card ? `Trade ${at + 1} of ${cards.length}` : "All done"}</p>
+      ) : null}
 
       <div className={`dk-toast${toast ? " on" : ""}`} role="status" aria-live="polite">
         {toast}

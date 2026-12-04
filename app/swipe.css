@@ -18,7 +18,7 @@ body:has(.swh) .tone-toggle { display: none; }
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 86px) max(16px, env(safe-area-inset-left, 0px));
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 86px) max(16px, env(safe-area-inset-left, 0px));
 }
 .swh-pane { display: block; }
 .swh-off { display: none; }
@@ -67,14 +67,15 @@ body:has(.swh) .tone-toggle { display: none; }
 .swh-tab:focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
 
 /* the deck */
-.dk { display: flex; flex-direction: column; min-height: calc(100dvh - 212px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); position: relative; }
-.dk-top { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 12px; }
+.dk { display: flex; flex-direction: column; min-height: calc(100dvh - 200px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); position: relative; }
 .dk-count {
-  font: 600 0.74rem var(--font-sans), sans-serif;
+  align-self: center;
+  margin: 10px 0 0;
+  font: 600 0.72rem var(--font-sans), sans-serif;
   color: var(--paper-mute);
   background: var(--paper-card);
   border: 1px solid var(--paper-hair);
-  padding: 5px 11px;
+  padding: 4px 11px;
   border-radius: 999px;
 }
 .dk-stage { position: relative; flex: 1; min-height: 440px; }

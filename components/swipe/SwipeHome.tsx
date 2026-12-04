@@ -21,7 +21,9 @@ import MagnetsCard from "@/components/markets/MagnetsCard";
 import Disclaimer from "@/components/Disclaimer";
 import TickerTape from "@/components/swipe/TickerTape";
 import BriefBar from "@/components/swipe/BriefBar";
-import BriefSheet, { BRIEF_AUTO_KEY, BRIEF_DAY_KEY } from "@/components/swipe/BriefSheet";
+import InstallCard from "@/components/swipe/InstallCard";
+import { registerServiceWorker } from "@/lib/push-client";
+import BriefSheet, { BRIEF_DAY_KEY } from "@/components/swipe/BriefSheet";
 import "@/app/swipe.css";
 
 type Tab = "today" | "flow" | "markets" | "congress" | "me";
@@ -46,26 +48,23 @@ export default function SwipeHome() {
   const [seen, setSeen] = useState<Record<Tab, boolean>>({ today: true, flow: false, markets: false, congress: false, me: false });
   const [brief, setBrief] = useState(false);
 
-  // the brief opens by itself on the first visit of each New York day, unless
-  // the reader turned that off; #brief opens it any time
+  // the brief opens only when tapped (or from a #brief link); until it has
+  // been read today its button glows so people notice it
+  const [fresh, setFresh] = useState(false);
   useEffect(() => {
-    if (window.location.hash === "#brief") {
-      setBrief(true);
-      return;
-    }
-    if (tabFromHash() !== "today") return;
+    registerServiceWorker();
+    if (window.location.hash === "#brief") setBrief(true);
     try {
-      if (window.localStorage.getItem(BRIEF_AUTO_KEY) === "off") return;
-      if (window.localStorage.getItem(BRIEF_DAY_KEY) === etToday()) return;
+      setFresh(window.localStorage.getItem(BRIEF_DAY_KEY) !== etToday());
     } catch {
-      return;
+      setFresh(true);
     }
-    setBrief(true);
   }, []);
 
   const openBrief = useCallback(() => setBrief(true), []);
   const closeBrief = useCallback(() => {
     setBrief(false);
+    setFresh(false);
     try {
       window.localStorage.setItem(BRIEF_DAY_KEY, etToday());
     } catch {
@@ -99,8 +98,9 @@ export default function SwipeHome() {
       <TickerTape />
       <main className="swh-main">
         <section className={`swh-pane${tab === "today" ? "" : " swh-off"}`} aria-label="Today's trades">
-          <BriefBar onOpen={openBrief} />
+          <BriefBar onOpen={openBrief} fresh={fresh} />
           <Deck onFlow={() => go("flow")} />
+          <InstallCard />
         </section>
 
         {seen.flow ? (

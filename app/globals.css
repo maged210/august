@@ -233,6 +233,23 @@ body {
     color var(--dur-med) var(--ease);
 }
 
+/* REVIVAL P16 — the swipe home and the ticker pages scroll as one long page
+   (the classic desk keeps the locked, full-screen body above). Without this
+   every tab stopped at the first screen on phones and desktops alike. */
+html:has(.swh),
+html:has(.tk-page) {
+  height: auto;
+  overscroll-behavior-y: none;
+}
+html:has(.swh) body,
+html:has(.tk-page) body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: visible;
+  overscroll-behavior-y: none;
+}
+
 /* The stage paints the themed background directly (so the toggle flips it even
    over the body), with a smooth cross-fade between themes. */
 .stage-vignette {

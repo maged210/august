@@ -6,12 +6,12 @@ import { useBrief } from "@/lib/use-brief";
 import { useClock } from "@/components/swipe/BriefSheet";
 import "@/app/brief.css";
 
-export default function BriefBar({ onOpen }: { onOpen: () => void }) {
+export default function BriefBar({ onOpen, fresh = false }: { onOpen: () => void; fresh?: boolean }) {
   const read = useBrief();
   const clock = useClock();
   const mood = read.state === "ok" ? read.brief.mood : null;
   return (
-    <button type="button" className="bb" onClick={onOpen} aria-label="Open today's brief">
+    <button type="button" className={`bb${fresh ? " fresh" : ""}`} onClick={onOpen} aria-label={fresh ? "Open today's brief, not read yet" : "Open today's brief"}>
       <span className={`bb-clock ${clock.open ? "on" : ""}`}>
         <i aria-hidden />
         <span>
@@ -31,7 +31,11 @@ export default function BriefBar({ onOpen }: { onOpen: () => void }) {
         </span>
       )}
       <span className="bb-go">
-        Today's brief <span aria-hidden>›</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M8 9h4M8 13h4" />
+        </svg>
+        Today's brief <span className="bb-arrow" aria-hidden>›</span>
+        {fresh ? <i className="bb-new" aria-hidden /> : null}
       </span>
     </button>
   );

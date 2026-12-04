@@ -18,7 +18,6 @@ import type { Brief } from "@/lib/brief-server";
 import "@/app/brief.css";
 
 export const BRIEF_DAY_KEY = "august.brief.day";
-export const BRIEF_AUTO_KEY = "august.brief.auto";
 
 const etDay = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const etTime = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
@@ -187,14 +186,7 @@ export function useClock() {
 export default function BriefSheet({ onClose, onMe }: { onClose: () => void; onMe: () => void }) {
   const read = useBrief();
   const clock = useClock();
-  const [auto, setAuto] = useState(true);
-
   useEffect(() => {
-    try {
-      setAuto(window.localStorage.getItem(BRIEF_AUTO_KEY) !== "off");
-    } catch {
-      /* no storage */
-    }
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -204,16 +196,6 @@ export default function BriefSheet({ onClose, onMe }: { onClose: () => void; onM
       window.removeEventListener("keydown", key);
     };
   }, [onClose]);
-
-  function toggleAuto() {
-    const next = !auto;
-    setAuto(next);
-    try {
-      window.localStorage.setItem(BRIEF_AUTO_KEY, next ? "on" : "off");
-    } catch {
-      /* no storage */
-    }
-  }
 
   const b = read.state === "ok" ? read.brief : null;
   const now = Date.now();
@@ -361,10 +343,6 @@ export default function BriefSheet({ onClose, onMe }: { onClose: () => void; onM
           <button type="button" className="mk-btn primary bf-go" onClick={onClose}>
             See today's trades
           </button>
-          <label className="bf-auto">
-            <input type="checkbox" checked={auto} onChange={toggleAuto} />
-            Open this brief on my first visit each day
-          </label>
           <p className="bf-note">
             Delayed quotes from Yahoo Finance, events from the free Forex Factory calendar, headlines from CNBC. For information only, not advice.
           </p>

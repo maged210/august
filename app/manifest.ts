@@ -14,9 +14,12 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "AUGUST",
     short_name: "AUGUST",
-    description: "A private intelligence companion.",
+    description: "Trade ideas, options flow and market news in one swipe.",
     start_url: "/",
+    scope: "/",
     display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
+    categories: ["finance", "news"],
     orientation: "portrait",
     // Match the paper stage (--paper-stage) so the install splash hands off
     // seamlessly (feat/v4-2-today; was the retired dark stage #13151A).
@@ -28,6 +31,12 @@ export default function manifest(): MetadataRoute.Manifest {
       // Maskable: Android/adaptive launchers crop to a platform shape; the orb sits
       // in the central safe zone so it's never clipped.
       { src: "/icon-maskable", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    // long-press the home-screen icon for these
+    shortcuts: [
+      { name: "Today's brief", short_name: "Brief", url: "/#brief" },
+      { name: "Markets", url: "/#markets" },
+      { name: "Options flow", short_name: "Flow", url: "/#flow" },
     ],
   };
 }
