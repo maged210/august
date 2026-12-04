@@ -9,6 +9,7 @@
   font-family: var(--font-sans), system-ui, sans-serif;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 /* the floating theme button belongs to the classic pages, not this one */
 body:has(.swh) .tone-toggle { display: none; }

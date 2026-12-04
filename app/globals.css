@@ -245,8 +245,7 @@ html:has(.swh) body,
 html:has(.tk-page) body {
   height: auto;
   min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: visible;
+  overflow: visible;
   overscroll-behavior-y: none;
 }
 
