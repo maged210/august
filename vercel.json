@@ -10,15 +10,15 @@
       "schedule": "25 22 * * *"
     },
     {
-      "path": "/api/cron/radar?run=open",
+      "path": "/api/cron/radar/open",
       "schedule": "15 15 * * 1-5"
     },
     {
-      "path": "/api/cron/radar?run=midday",
+      "path": "/api/cron/radar/midday",
       "schedule": "30 17 * * 1-5"
     },
     {
-      "path": "/api/cron/radar?run=close",
+      "path": "/api/cron/radar/close",
       "schedule": "40 20 * * 1-5"
     },
     {

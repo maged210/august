@@ -1,4 +1,5 @@
-// REVIVAL P19 — WATCHLIST RADAR cron. A few set times each trading day
+// REVIVAL P19 — WATCHLIST RADAR cron at /api/cron/radar/{open,midday,close}
+// (one path per schedule). A few set times each trading day
 // (vercel.json): for every followed ticker, look for earnings soon, unusual
 // options, a big move or a new 1-month high/low (lib/radar), and push each
 // follower one alert per ticker holding only signals they haven't had today.
