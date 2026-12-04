@@ -9,6 +9,7 @@ import InstallCard from "@/components/swipe/InstallCard";
 import Disclaimer from "@/components/Disclaimer";
 import { fmtMoney, readTimeMachine } from "@/lib/timemachine";
 import "@/app/swipe.css";
+import "@/app/brief.css";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,6 @@ export default async function TimeMachinePage({ searchParams }: Props) {
         <Link href="/" className="swh-logo">
           august
         </Link>
-        <h1 className="swh-title">Time Machine</h1>
       </header>
       <TimeMachineCard initial={r && r.ok ? r.result : null} startSymbol={r && r.ok ? r.result.symbol : "NVDA"} startDate={r && r.ok ? r.result.asked : "2020-03-23"} />
       <InstallCard />
