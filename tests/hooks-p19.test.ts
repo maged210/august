@@ -1,7 +1,7 @@
 // REVIVAL P19 — the three hooks: Watchlist Radar, Call It, Time Machine.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { composeRadarPush, radarSignals, sessionOf, whenLabel, type RadarInput } from "../lib/radar";
+import { composeRadarPush, normalDay, radarSignals, sessionOf, whenLabel, type RadarInput } from "../lib/radar";
 import { crowdSplit, gradeCall, isSettled, nextScore, parseCardId, parseLocal, reactionMove, resultLine, EMPTY_SCORE } from "../lib/callit";
 import { firstCloseOnOrAfter, fmtMoney, growthOf, normalizeTmSymbol, presetDates, validTmDate } from "../lib/timemachine";
 
@@ -50,6 +50,14 @@ test("radar: a big move needs 2.5x a normal day and at least 3%", () => {
   assert.equal(s[0].kind, "move");
   assert.match(s[0].body, /down 4\.2% today/);
   assert.deepEqual(radarSignals(base({ chgPct: 2.5 })), []);
+});
+
+test("radar: one wild day doesn't make every move look normal", () => {
+  // quiet 1% days with one 30% spike: the typical day is still about 1%
+  const c = [100, 101, 100, 101, 100, 130, 131.3, 130, 131.3, 130, 131.3];
+  assert.ok(normalDay(c)! < 1.1);
+  const s = radarSignals(base({ chgPct: -7.8, price: 120, closes: [...c, 120] }));
+  assert.ok(s.some((x) => x.kind === "move"));
 });
 
 test("radar: new 1-month high and low", () => {

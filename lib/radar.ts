@@ -95,13 +95,16 @@ function money(n: number): string {
 const pct = (n: number) => `${Math.abs(n).toFixed(1)}%`;
 const usd = (n: number) => `$${n >= 100 ? n.toFixed(0) : n.toFixed(2)}`;
 
-/** PURE. The average size of a daily move, from closes before today. */
-function normalDay(closes: readonly number[]): number | null {
+/** PURE. The typical (median) size of a daily move, from closes before today.
+ *  The median keeps one wild day from making every later move look normal. */
+export function normalDay(closes: readonly number[]): number | null {
   const c = closes.filter((x) => Number.isFinite(x) && x > 0);
   if (c.length < 6) return null;
-  let s = 0;
-  for (let i = 1; i < c.length; i++) s += Math.abs(c[i] / c[i - 1] - 1);
-  return (s / (c.length - 1)) * 100;
+  const m: number[] = [];
+  for (let i = 1; i < c.length; i++) m.push(Math.abs(c[i] / c[i - 1] - 1) * 100);
+  m.sort((a, b) => a - b);
+  const h = Math.floor(m.length / 2);
+  return m.length % 2 ? m[h] : (m[h - 1] + m[h]) / 2;
 }
 
 /** PURE. Every signal for one ticker, most important first. */
