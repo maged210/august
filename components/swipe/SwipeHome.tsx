@@ -22,7 +22,7 @@ import Disclaimer from "@/components/Disclaimer";
 import TickerTape from "@/components/swipe/TickerTape";
 import BriefBar from "@/components/swipe/BriefBar";
 import InstallCard from "@/components/swipe/InstallCard";
-import { registerServiceWorker } from "@/lib/push-client";
+import { registerServiceWorker, resyncPush } from "@/lib/push-client";
 import BriefSheet, { BRIEF_DAY_KEY } from "@/components/swipe/BriefSheet";
 import "@/app/swipe.css";
 
@@ -53,6 +53,9 @@ export default function SwipeHome() {
   const [fresh, setFresh] = useState(false);
   useEffect(() => {
     registerServiceWorker();
+    // heal a device subscribed under the old push key, and keep the server
+    // store in step with this device (fire-and-forget)
+    void resyncPush();
     if (window.location.hash === "#brief") setBrief(true);
     try {
       setFresh(window.localStorage.getItem(BRIEF_DAY_KEY) !== etToday());

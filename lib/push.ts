@@ -273,14 +273,17 @@ const webpushTransport: PushTransport = async (sub, body) => {
   });
 };
 
-/** A 403 whose body names VapidPkHashMismatch is permanent: the device
+/** A 400 or 403 whose body names VapidPkHashMismatch is permanent: the device
  *  subscribed under a VAPID public key this server no longer signs with (the
  *  2026-09-02 rotation left every older device here). No retry can ever land,
- *  so it is pruned like Gone and the header bell re-subscribes the device under
- *  the current key. Any other 403 is ours to fix and keeps the row. */
+ *  so it is pruned like Gone and the device re-subscribes under the current key
+ *  (lib/push-client swaps a stale subscription on load and on the next enable).
+ *  FCM answers this with HTTP 400 (seen in production through 2026-12-03, so the
+ *  403-only check never pruned anything). Any other 400/403 is ours to fix and
+ *  keeps the row. */
 export function isDeadSubscription(code: number | undefined, body: string | undefined): boolean {
   if (code === 404 || code === 410) return true;
-  return code === 403 && typeof body === "string" && body.includes("VapidPkHashMismatch");
+  return (code === 400 || code === 403) && typeof body === "string" && body.includes("VapidPkHashMismatch");
 }
 
 /** The shared dispatch loop: 404/410 (Gone) and a 403 VapidPkHashMismatch

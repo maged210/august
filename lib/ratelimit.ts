@@ -27,7 +27,7 @@ function getRedis(): Redis {
 type RouteKey =
   | "chat" | "intel" | "memory" | "inbox" | "brief"
   | "intelRole"
-  | "push" | "day" | "draft" | "commsSend" | "watchers" | "intel-track"
+  | "push" | "pushTest" | "day" | "draft" | "commsSend" | "watchers" | "intel-track"
   | "watchlist" | "feeds" | "ideas" | "admin" | "transcripts"
   | "bars" | "tape" | "wire" | "headlines" | "pit" | "account" | "quotes" | "call";
 
@@ -40,6 +40,7 @@ const LIMITS: Record<RouteKey, number> = {
   brief: 6,   // on-demand morning-brief compile — multi-organ fetch + Anthropic, tight
   intelRole: 30,   // owner/auth signal — one cheap session read per page load
   push: 20,   // Web Push subscribe — unauthenticated POST, so bound it per IP
+  pushTest: 3, // REVIVAL P18 — "Send a test alert" to one stored device
   day: 30,    // Google Calendar today-view — server-cached, Presence polls it
   draft: 15,  // AUGUST drafts a reply — an Anthropic call per draft
   commsSend: 10, // Gmail send — tight: each send dispatches real mail

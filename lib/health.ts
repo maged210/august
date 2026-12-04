@@ -5,6 +5,7 @@
 // only whether a key is set and what the service answered.
 
 import { Redis } from "@upstash/redis";
+import { currentVapidKeyState, VAPID_CAUSE } from "@/lib/vapid-check";
 
 export type HealthState = "OK" | "UNAVAILABLE" | "NOT_CONFIGURED" | "NOT_PROBED";
 
@@ -107,11 +108,13 @@ function checkCalendar() {
 }
 
 function checkPushKeys() {
-  return timed("Push alerts (VAPID keys)", async () =>
-    process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
-      ? { state: "OK", cause: "keys are set" }
-      : { state: "NOT_CONFIGURED", cause: "VAPID keys are not set" },
-  );
+  return timed("Push alerts (VAPID keys)", async () => {
+    const k = currentVapidKeyState();
+    return {
+      state: k === "ok" ? "OK" : k === "missing" ? "NOT_CONFIGURED" : "UNAVAILABLE",
+      cause: VAPID_CAUSE[k],
+    };
+  });
 }
 
 export async function runHealthChecks(): Promise<HealthRow[]> {

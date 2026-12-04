@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import PaperTrades from "@/components/markets/PaperTrades";
 import Watchlist from "@/components/swipe/Watchlist";
+import AlertsBox from "@/components/swipe/AlertsBox";
 import { cleanTicker, parseSaved, removeSaved, SAVED_KEY, type SavedCard } from "@/lib/deck";
 import { readFollows } from "@/lib/follow-client";
 import { isSetupId } from "@/lib/setups";
@@ -15,6 +16,7 @@ export default function MeTab({ active }: { active: boolean }) {
   const [bad, setBad] = useState(false);
   const [saved, setSaved] = useState<SavedCard[]>([]);
   const [follows, setFollows] = useState<string[] | null>(null);
+  const [writable, setWritable] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -23,7 +25,10 @@ export default function MeTab({ active }: { active: boolean }) {
     } catch {
       setSaved([]);
     }
-    readFollows().then((f) => setFollows(f ? f.tickers : []));
+    readFollows().then((f) => {
+      setFollows(f ? f.tickers : []);
+      setWritable(f ? f.writable : null);
+    });
   }, [active]);
 
   const drop = (id: string) => {
@@ -67,6 +72,8 @@ export default function MeTab({ active }: { active: boolean }) {
       <Watchlist />
 
       <PaperTrades active={active} />
+
+      <AlertsBox active={active} writable={writable} />
 
       <section className="me-box">
         <h2>Following</h2>

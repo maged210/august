@@ -64,6 +64,49 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return out;
 }
 
+/** PURE. Whether a subscription's key (its options.applicationServerKey)
+ *  is this build's VAPID public key. An unknown key (older browsers don't
+ *  expose it) counts as a match, since there's nothing to compare. */
+export function sameServerKey(subKey: ArrayBuffer | null | undefined, current: Uint8Array): boolean {
+  if (!subKey) return true;
+  const a = new Uint8Array(subKey);
+  if (a.length !== current.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== current[i]) return false;
+  return true;
+}
+
+/** REVIVAL P18 — a subscription made under an OLD server key can never
+ *  receive a push (the push service answers VapidPkHashMismatch). Reusing it
+ *  was why alerts never arrived on devices from before the key change. */
+function isStale(sub: PushSubscription): boolean {
+  if (!VAPID_PUBLIC_KEY) return false;
+  try {
+    return !sameServerKey(sub.options?.applicationServerKey ?? null, urlBase64ToUint8Array(VAPID_PUBLIC_KEY));
+  } catch {
+    return false;
+  }
+}
+
+/** Drop a stale subscription on this device and tell the server to forget it. */
+async function dropSub(sub: PushSubscription): Promise<void> {
+  const endpoint = sub.endpoint;
+  await sub.unsubscribe().catch(() => false);
+  await fetch("/api/push/subscribe", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint }),
+  }).catch(() => {});
+}
+
+function freshSubscribe(reg: ServiceWorkerRegistration): Promise<PushSubscription> {
+  return reg.pushManager.subscribe({
+    userVisibleOnly: true, // mandatory on Chromium; harmless elsewhere
+    // Pass the Uint8Array VALUE (not .buffer). The cast only resolves TS 5.7's
+    // Uint8Array<ArrayBufferLike> vs BufferSource generic mismatch.
+    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+  });
+}
+
 let _swReg: Promise<ServiceWorkerRegistration> | null = null;
 
 /** Register the service worker (idempotent), after load so it doesn't contend with
@@ -106,8 +149,14 @@ export async function resyncPush(): Promise<void> {
   if (!isBrowser || !pushSupported() || Notification.permission !== "granted") return;
   try {
     const reg = await navigator.serviceWorker.getRegistration("/");
-    const sub = reg ? await reg.pushManager.getSubscription() : null;
-    if (!sub) return;
+    let sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (!reg || !sub) return;
+    if (isStale(sub)) {
+      // made under the old server key: swap it for one that can receive
+      await dropSub(sub);
+      if (!VAPID_PUBLIC_KEY) return;
+      sub = await freshSubscribe(reg);
+    }
     await fetch("/api/push/subscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -159,17 +208,15 @@ export async function enablePush(): Promise<EnableResult> {
     if (!_swReg) _swReg = navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
     await _swReg;
     const reg = await navigator.serviceWorker.ready;
-    // Dedupe: reuse an existing subscription if present.
+    // Dedupe: reuse an existing subscription if present, unless it was made
+    // under an old server key (it could never receive a push).
     let sub = await reg.pushManager.getSubscription();
-    const fresh = !sub;
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true, // mandatory on Chromium; harmless elsewhere
-        // Pass the Uint8Array VALUE (not .buffer). The cast only resolves TS 5.7's
-        // Uint8Array<ArrayBufferLike> vs BufferSource generic mismatch.
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
-      });
+    if (sub && isStale(sub)) {
+      await dropSub(sub);
+      sub = null;
     }
+    const fresh = !sub;
+    if (!sub) sub = await freshSubscribe(reg);
     const res = await fetch("/api/push/subscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -185,5 +232,31 @@ export async function enablePush(): Promise<EnableResult> {
   } catch (e) {
     console.warn("[push] enable failed:", e);
     return { ok: false, reason: "error" };
+  }
+}
+
+export type TestPushResult = { ok: boolean; note: string };
+
+/** REVIVAL P18 — ask the server to send one test alert to THIS device. */
+export async function sendTestPush(): Promise<TestPushResult> {
+  if (!pushSupported()) return { ok: false, note: "This browser can't show alerts." };
+  try {
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (!sub) return { ok: false, note: "Alerts are off on this device. Turn them on first." };
+    const r = await fetch("/api/push/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    });
+    if (r.ok) return { ok: true, note: "Sent. It should pop up in a few seconds." };
+    const b = (await r.json().catch(() => ({}))) as { error?: string };
+    if (r.status === 429) return { ok: false, note: "That's a lot of tests. Try again in a minute." };
+    if (b.error === "preview_read_only") return { ok: false, note: "Alerts turn on in the live app. This preview is read-only." };
+    if (b.error === "not_subscribed" || b.error === "stale")
+      return { ok: false, note: "This device needs to turn alerts on again. Tap Turn on alerts." };
+    return { ok: false, note: "The test didn't go through just now." };
+  } catch {
+    return { ok: false, note: "The test didn't go through just now." };
   }
 }

@@ -346,3 +346,18 @@ body:has(.swh) .tone-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .dk-front, .dk-toast { transition: none !important; }
 }
+
+/* REVIVAL P18 — alerts box on Me */
+.me-alerts { display: grid; gap: 10px; }
+.me-alerts h2 { margin-bottom: 0; }
+.me-alert-state { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; line-height: 1.4; color: var(--paper-ink); }
+.me-alert-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--paper-mute); }
+.me-alert-on .me-alert-dot { background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.15); }
+.me-alert-off .me-alert-dot { background: #d97706; }
+.me-alert-denied .me-alert-dot, .me-alert-unsupported .me-alert-dot { background: #dc2626; }
+.me-btn { justify-self: start; border: 1px solid var(--paper-hair); background: var(--paper-card); color: var(--paper-ink); font: inherit; font-weight: 700; font-size: 0.92rem; padding: 10px 16px; border-radius: 999px; cursor: pointer; }
+.me-btn-main { background: #15803d; border-color: #15803d; color: #fff; }
+.me-btn:disabled { opacity: 0.5; cursor: default; }
+.me-alert-note { margin: 0; font-size: 0.86rem; }
+.me-alert-note.is-ok { color: #15803d; }
+.me-alert-note.is-bad { color: #b91c1c; }
