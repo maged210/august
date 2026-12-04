@@ -47,12 +47,14 @@ export type RadarInput = {
 };
 
 export const RADAR_RULES =
-  "Earnings: a report in the next 4 days, with the move the options price in. Options: contracts trading above their open interest (at least 500 traded). Big move: today's move is at least 2.5× a normal day and at least 3%. New high or low: past every close of the last month. Delayed data.";
+  "Earnings: a report in the next 4 days, with the move the options price in. Options: contracts with 2+ days left trading at least 2× their open interest (at least 500 traded). Big move: today's move is at least 2.5× a normal day and at least 3%. New high or low: past every close of the last month. Delayed data.";
 
 export const EARNINGS_DAYS = 4;
 export const MOVE_MULT = 2.5;
 export const MOVE_MIN_PCT = 3;
 export const RANGE_DAYS = 20;
+export const RADAR_MIN_DTE = 2;
+export const RADAR_MIN_VOL_OI = 2;
 
 const DAY = 86_400_000;
 
@@ -124,12 +126,15 @@ export function radarSignals(i: RadarInput): RadarSignal[] {
     }
   }
 
-  if (i.unusual.length) {
-    const top = i.unusual[0];
+  // same-day and next-day contracts trade huge on any given day (0DTE), so
+  // only contracts with a few days left and at least 2× their open interest
+  const unusual = i.unusual.filter((u) => u.dte >= RADAR_MIN_DTE && u.volOi != null && u.volOi >= RADAR_MIN_VOL_OI);
+  if (unusual.length) {
+    const top = unusual[0];
     const kind = top.right === "C" ? "calls" : "puts";
     const prem = top.premium != null ? `, about ${money(top.premium)}` : "";
     const ratio = top.volOi != null && top.volOi >= 1.5 ? ` That's ${top.volOi.toFixed(1)}× the open interest.` : "";
-    const more = i.unusual.length > 1 ? ` ${i.unusual.length - 1} more flagged.` : "";
+    const more = unusual.length > 1 ? ` ${unusual.length - 1} more flagged.` : "";
     out.push({
       kind: "options",
       symbol: sym,

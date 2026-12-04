@@ -66,6 +66,9 @@ test("radar: unusual options and one push per ticker, most important first", () 
   const s = radarSignals(base({ unusual: unusual as never, chgPct: 5 }));
   assert.deepEqual(s.map((x) => x.kind), ["options", "move"]);
   assert.match(s[0].body, /\$150 calls for 2026-12-18: 12,000 contracts traded, about \$2\.5M\. That's 4\.0× the open interest\./);
+  // 0DTE and low-ratio contracts don't count
+  const noisy = [{ ...unusual[0], dte: 0 }, { ...unusual[0], volOi: 1.2 }];
+  assert.deepEqual(radarSignals(base({ unusual: noisy as never })), []);
   const p = composeRadarPush("NVDA", s)!;
   assert.equal(p.title, "NVDA: unusual calls");
   assert.match(p.body, /Also: up 5\.0% today\. Delayed data\.$/);

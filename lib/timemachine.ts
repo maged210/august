@@ -157,7 +157,8 @@ export async function readTimeMachine(symbolRaw: unknown, dayRaw: unknown, now: 
   if (!then || !nowPrice || !g) {
     r = { ok: false, reason: `No price history for ${sym.display} around then.` };
   } else {
-    const path = (months?.points ?? []).filter((p) => p.t >= then.t - 31 * 86_400).map((p) => p.c);
+    // start the line at the "then" close, then each month end after it
+    const path = [then.c, ...(months?.points ?? []).filter((p) => p.t > then.t).map((p) => p.c)];
     r = {
       ok: true,
       result: {
