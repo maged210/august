@@ -326,7 +326,7 @@ function TradeCard({
             <polyline points={geo.line} className={`dk-pl ${q!.closes[0] <= q!.price ? "up" : "down"}`} vectorEffect="non-scaling-stroke" />
           </svg>
           {geo.levels.map((l) => (
-            <span key={l.key} className={`dk-lvl-tag dk-lvl-tag-${l.key}`} style={{ top: `${(l.y / CH) * 100}%` }}>
+            <span key={l.key} className={`dk-lvl-tag dk-lvl-tag-${l.key}`} style={{ top: `${Math.min(92, Math.max(8, (l.y / CH) * 100))}%` }}>
               {l.key === "entry" ? "Entry" : l.key === "target" ? "Target" : "Stop"}
             </span>
           ))}
