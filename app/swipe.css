@@ -102,6 +102,7 @@ body:has(.swh) .tone-toggle { display: none; }
   .dk-front { padding: 16px 16px 12px; gap: 9px; }
   .dk-sym { font-size: 2rem; }
   .dk-chart svg { height: 64px; }
+  .dk-acts { padding-top: 10px; }
   .dk-stage { min-height: 400px; }
 }
 .dk-sym {
@@ -184,8 +185,9 @@ body:has(.swh) .tone-toggle { display: none; }
 .dk-px b { font: 700 1.45rem var(--font-mono), monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--paper-ink); }
 .dk-px i { font: 600 0.76rem var(--font-sans), sans-serif; font-style: normal; }
 .dk-px-wait { color: var(--paper-mute); }
-.dk-chart { position: relative; margin: 0; padding: 0; }
-.dk-chart svg { display: block; width: 100%; height: 78px; overflow: visible; }
+.dk-chart { margin: 0; padding: 0; }
+.dk-plot { position: relative; }
+.dk-chart svg { display: block; width: 100%; height: clamp(72px, 15dvh, 140px); overflow: visible; }
 .dk-area { stroke: none; opacity: 0.1; }
 .dk-area.up { fill: var(--paper-up); }
 .dk-area.down { fill: var(--paper-down); }
