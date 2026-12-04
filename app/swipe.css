@@ -393,7 +393,7 @@ body:has(.swh) .tone-toggle { display: none; }
 
 /* REVIVAL P19 — CALL IT (Today tab) */
 .ci { margin: 14px 0 0; padding: 14px 0 12px; border-radius: 20px; border: 1px solid var(--paper-hair); background: linear-gradient(160deg, #ffffff 0%, #f3f0ff 100%); color: var(--paper-ink); font-family: var(--font-sans), sans-serif; display: grid; gap: 10px; scroll-margin-top: 64px; }
-.ci-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 0 16px; }
+.ci .ci-head { font: inherit; letter-spacing: normal; text-transform: none; color: inherit; opacity: 1; margin: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 0 16px; }
 .ci-title { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
 .ci-sub { margin: 2px 0 0; font-size: 0.86rem; line-height: 1.35; color: var(--paper-mute); }
 .ci-score { flex: none; display: grid; justify-items: center; min-width: 56px; padding: 6px 8px; border-radius: 14px; background: #6d28d9; color: #fff; }
