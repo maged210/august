@@ -29,7 +29,8 @@ type RouteKey =
   | "intelRole"
   | "push" | "pushTest" | "day" | "draft" | "commsSend" | "watchers" | "intel-track"
   | "watchlist" | "feeds" | "ideas" | "admin" | "transcripts"
-  | "bars" | "tape" | "wire" | "headlines" | "pit" | "account" | "quotes" | "call";
+  | "bars" | "tape" | "wire" | "headlines" | "pit" | "account" | "quotes" | "call"
+  | "radar" | "callit" | "timemachine";
 
 // Sliding-window limits per route, per IP, per 60 seconds.
 const LIMITS: Record<RouteKey, number> = {
@@ -66,6 +67,9 @@ const LIMITS: Record<RouteKey, number> = {
   account: 6, // AUTH-1a — claim migration; one real call per device ever
   quotes: 60, // R1 A1 — public quote tiles poll at 30-60s; generous but bounded
   call: 30, // THE CALL — card state read (60s poll) + the one-tap take
+  radar: 12, // REVIVAL P19 — Watchlist Radar: up to 12 tickers of Yahoo reads per call
+  callit: 30, // REVIVAL P19 — Call It earnings picks: board read + one pick per card
+  timemachine: 20, // REVIVAL P19 — Time Machine: one Yahoo history read per lookup
 };
 
 /** Positive integer from env, else the fallback. 0/garbage → fallback. */

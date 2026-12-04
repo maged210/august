@@ -10,7 +10,7 @@ import { enablePush } from "@/lib/push-client";
 export type FollowResult = { ok: boolean; following: boolean; note: string | null };
 
 export const PREVIEW_NOTE = "Alerts turn on in the live app. This preview is read-only.";
-export const FOLLOW_ON_NOTE = "You'll get one alert a day, near the close, when it shows unusual options.";
+export const FOLLOW_ON_NOTE = "It's on your Radar. You'll get an alert when it has earnings soon, unusual options or a big move.";
 
 export async function readFollows(): Promise<{ tickers: string[]; writable: boolean } | null> {
   try {

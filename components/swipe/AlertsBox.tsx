@@ -9,7 +9,7 @@ import { enablePush, getPushState, sendTestPush, type PushState } from "@/lib/pu
 import { PREVIEW_NOTE } from "@/lib/follow-client";
 
 const STATE_LINE: Record<PushState, string> = {
-  on: "On for this device. Followed tickers send one alert a day, near the close, when they show unusual options.",
+  on: "On for this device. Tickers on your Radar alert you about earnings, unusual options and big moves.",
   off: "Off on this device. Turn them on to hear about the tickers you follow.",
   denied: "Blocked. Allow notifications for August in this browser's site settings, then come back.",
   "ios-install": "On iPhone, add August to your Home Screen and open it from there. Then turn alerts on.",

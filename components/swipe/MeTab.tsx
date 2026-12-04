@@ -1,12 +1,13 @@
 "use client";
 
-// REVIVAL P10 — ME. Find a ticker, the tickers you follow, the cards you
-// saved on this device, and the way to the classic desk.
+// REVIVAL P10 — ME. Find a ticker, the Radar on the tickers you follow
+// (P19), the cards you saved on this device, and the way to the classic desk.
 
 import { useEffect, useState } from "react";
 import PaperTrades from "@/components/markets/PaperTrades";
 import Watchlist from "@/components/swipe/Watchlist";
 import AlertsBox from "@/components/swipe/AlertsBox";
+import RadarBox from "@/components/swipe/RadarBox";
 import { cleanTicker, parseSaved, removeSaved, SAVED_KEY, type SavedCard } from "@/lib/deck";
 import { readFollows } from "@/lib/follow-client";
 import { isSetupId } from "@/lib/setups";
@@ -71,26 +72,11 @@ export default function MeTab({ active }: { active: boolean }) {
 
       <Watchlist />
 
+      <RadarBox active={active} follows={follows} writable={writable} onFollows={setFollows} />
+
       <PaperTrades active={active} />
 
       <AlertsBox active={active} writable={writable} />
-
-      <section className="me-box">
-        <h2>Following</h2>
-        {follows === null ? (
-          <p className="me-note">Loading</p>
-        ) : follows.length ? (
-          <ul className="me-chips">
-            {follows.map((t) => (
-              <li key={t}>
-                <a href={`/t/${encodeURIComponent(t)}`}>{t}</a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="me-note">Tap ✓ on a trade to follow its ticker.</p>
-        )}
-      </section>
 
       <section className="me-box">
         <h2>Saved</h2>
