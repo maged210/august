@@ -1,7 +1,7 @@
 // REVIVAL P20 — My news: Yahoo search news + SEC EDGAR filings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filingTitle, parseSecAtom, parseYahooNews } from "../lib/ticker-news";
+import { filingTitle, nameWords, parseSecAtom, parseSecSubmissions, parseYahooNews } from "../lib/ticker-news";
 import { agoText, mergeNews, type NewsItem } from "../lib/news-items";
 
 const NOW = Date.parse("2026-12-05T15:00:00Z");
@@ -18,13 +18,19 @@ test("yahoo news: keeps items tagged with the ticker, drops others and old ones"
       { title: "Bad link", link: "javascript:alert(1)", relatedTickers: ["AAPL"] },
     ],
   };
-  const out = parseYahooNews(body, "aapl", NOW);
+  const out = parseYahooNews(body, "aapl", NOW, nameWords("AAPL", "Apple Inc."));
   assert.deepEqual(out.map((n) => n.link), ["https://finance.yahoo.com/a1", "https://finance.yahoo.com/a3"]);
   assert.equal(out[0].title, "Apple & the iPhone");
   assert.equal(out[0].source, "Reuters");
   assert.equal(out[1].source, "Yahoo Finance");
   assert.equal(out[0].symbol, "AAPL");
   assert.deepEqual(parseYahooNews({ nope: 1 }, "AAPL", NOW), []);
+  // tagged AAPL by Yahoo but the headline is about something else: dropped
+  const wrap = { news: [{ title: "Bitcoin targets cut on AI threats", link: "https://finance.yahoo.com/b", providerPublishTime: sec("2026-12-05T13:00:00Z"), relatedTickers: ["AAPL"] }] };
+  assert.deepEqual(parseYahooNews(wrap, "AAPL", NOW, nameWords("AAPL", "Apple Inc.")), []);
+  // personal-finance chum is dropped even when it names the fund
+  const chum = { news: [{ title: "At 63, he moves his 401(k) into the S&P 500", link: "https://finance.yahoo.com/c", providerPublishTime: sec("2026-12-05T13:00:00Z"), relatedTickers: ["SPY"] }] };
+  assert.deepEqual(parseYahooNews(chum, "SPY", NOW, nameWords("SPY", null)), []);
   assert.deepEqual(parseYahooNews(null, "AAPL", NOW), []);
 });
 
@@ -54,6 +60,16 @@ ${entry("8-K", "2026-12-01T16:00:00-05:00", "", "https://evil.example/a/8")}
   assert.equal(out[0].title, "Insider trade report (Form 4)");
   assert.equal(out[3].title, "Quarterly report (10-Q)");
   assert.ok(out.every((n) => n.kind === "filing" && n.source === "SEC filing" && n.symbol === "AAPL"));
+});
+
+test("nameWords: the ticker, the plain company name and its first word", () => {
+  assert.deepEqual(nameWords("aapl", "Apple Inc."), ["AAPL", "Apple"]);
+  assert.deepEqual(nameWords("NVDA", "NVIDIA Corporation"), ["NVDA", "NVIDIA"]);
+  assert.deepEqual(nameWords("AMZN", "Amazon.com, Inc."), ["AMZN", "Amazon com", "Amazon"]);
+  assert.ok(nameWords("GOOGL", "Alphabet Inc.").includes("Google"));
+  assert.ok(nameWords("SPY", "SPDR S&P 500").includes("S&P 500"));
+  assert.ok(!nameWords("SPY", "SPDR S&P 500").includes("SPDR"));
+  assert.deepEqual(nameWords("XYZ", null), ["XYZ"]);
 });
 
 test("filingTitle names 8-K items and falls back plainly", () => {
@@ -160,6 +176,11 @@ test("big bets: the filter keeps big, lopsided, not-same-day trades", () => {
   assert.equal(isBigBet(row({ premium: 400_000, volOi: null, oi: 0 })), true, "brand-new position");
   assert.equal(isBigBet(row({ premium: 1_500_000, volOi: 1.2 })), true, "seven figures");
   assert.equal(isBigBet(row({ premium: null })), false);
+  assert.equal(isBigBet(row({ moneyness: -0.3 })), false, "call deep in the money");
+  assert.equal(isBigBet(row({ moneyness: -0.08 })), true, "call a little in the money");
+  assert.equal(isBigBet(row({ right: "P", moneyness: 0.79 })), false, "put deep in the money");
+  assert.equal(isBigBet(row({ right: "P", moneyness: -0.2 })), true, "put out of the money");
+  assert.equal(isBigBet(row({ moneyness: null })), false, "no price to tell");
 });
 
 test("big bets: ranked by dollars, top 10, bars against the biggest", () => {
@@ -193,4 +214,28 @@ test("big bets: universe is the core list then big stocks, no repeats", () => {
   assert.equal(u.length, 30);
   assert.equal(u[0], "SPY");
   assert.equal(new Set(u).size, u.length);
+});
+
+test("parseSecSubmissions keeps known forms, recent ones, two insider reports, real links", () => {
+  const day = (d: number) => new Date(NOW - d * 864e5).toISOString().slice(0, 10);
+  const body = {
+    cik: "0001045810",
+    filings: {
+      recent: {
+        form: ["4", "4", "4", "8-K", "144", "10-Q", "8-K"],
+        accessionNumber: ["0001-26-1", "0001-26-2", "0001-26-3", "0001045810-26-000101", "0001-26-5", "0001045810-26-000090", "0001-26-7"],
+        primaryDocument: ["xslF345X05/wk-form4.xml", "a.xml", "b.xml", "nvda-8k.htm", "x.htm", "nvda-10q.htm", "old.htm"],
+        filingDate: [day(1), day(2), day(3), day(4), day(5), day(10), day(90)],
+        acceptanceDateTime: ["", "", "", "", "", "", ""],
+        items: ["", "", "", "2.02,9.01", "", "", "5.02"],
+      },
+    },
+  };
+  const out = parseSecSubmissions(body, "nvda", NOW);
+  assert.deepEqual(out.map((f) => f.form), ["4", "4", "8-K", "10-Q"]);
+  assert.equal(out[0].symbol, "NVDA");
+  assert.equal(out[0].link, "https://www.sec.gov/Archives/edgar/data/1045810/0001261/0001-26-1-index.htm");
+  assert.equal(out[2].title, "8-K: earnings results");
+  assert.equal(out[2].link, "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-8k.htm");
+  assert.deepEqual(parseSecSubmissions({}, "X", NOW), []);
 });

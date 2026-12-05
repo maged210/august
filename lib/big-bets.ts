@@ -15,9 +15,12 @@ export const BIG_MIN_VOL_OI = 2;
 export const BIG_SEVEN_FIGURES = 1_000_000;
 export const BIG_MAX = 10;
 export const BIG_UNIVERSE_CAP = 30;
+/** deeper in the money than this is mostly stock swaps and hedges, and the
+ *  dollar figure is mostly the stock's own value, not a bet on a move */
+export const BIG_MAX_ITM = 0.1;
 
 export const BIG_RULE =
-  "Contracts with at least $250K traded today (volume × mid price × 100), expiring in more than two days, with volume at least twice the open interest, a brand-new position, or $1M or more. Ranked by estimated dollars. Delayed data; whether each trade was a buy or a sell isn't known.";
+  "Contracts with at least $250K traded today (volume × mid price × 100), expiring in more than two days, no more than 10% in the money (deeper ones are mostly hedges and stock swaps), with volume at least twice the open interest, a brand-new position, or $1M or more. Ranked by estimated dollars. Delayed data; whether each trade was a buy or a sell isn't known.";
 
 export type BigBet = UnusualRow & {
   /** one plain sentence */
@@ -40,6 +43,9 @@ export function bigUniverse(cap = BIG_UNIVERSE_CAP): string[] {
 export function isBigBet(r: UnusualRow): boolean {
   if (r.premium == null || r.premium < BIG_MIN_PREMIUM) return false;
   if (r.dte < BIG_MIN_DTE) return false;
+  if (r.moneyness == null) return false;
+  const itm = r.right === "C" ? -r.moneyness : r.moneyness;
+  if (itm > BIG_MAX_ITM) return false;
   const fresh = r.oi === 0;
   const lopsided = r.volOi != null && r.volOi >= BIG_MIN_VOL_OI;
   return fresh || lopsided || r.premium >= BIG_SEVEN_FIGURES;
@@ -113,7 +119,7 @@ const TTL_MS = 10 * 60_000;
 export async function readBigBets(now = Date.now()): Promise<BigBetsBody> {
   if (cache && cache.exp > now) return cache.body;
   const symbols = bigUniverse();
-  const reads = await readActivity(symbols, now, activitySource(), 12);
+  const reads = await readActivity(symbols, now, activitySource(), 80);
   const skipped = reads
     .filter((r): r is Extract<SymbolActivity, { ok: false }> => !r.ok)
     .map((r) => ({ symbol: r.symbol, reason: r.reason }));
