@@ -12,13 +12,14 @@ import { readHeadlines } from "@/lib/headlines";
 import { readTickerNews, mergeNews, type NewsItem } from "@/lib/ticker-news";
 import { bookSymbol, matchTickers } from "@/lib/news-tickers";
 import { normalizeTicker } from "@/lib/follows";
+import { getQuote } from "@/lib/markets";
+import { changeWhen } from "@/lib/brief";
 import { IdeaTile } from "@/components/TodaysIdeas";
 import UnusualCard from "@/components/flow/UnusualCard";
 import StrategyFinder from "@/components/StrategyFinder";
 import MagnetsCard from "@/components/markets/MagnetsCard";
 import FollowButton from "@/components/flow/FollowButton";
 import WatchButton from "@/components/swipe/WatchButton";
-import TierTag from "@/components/flow/TierTag";
 import Disclaimer from "@/components/Disclaimer";
 import "@/app/today.css";
 import "@/app/front.css";
@@ -52,7 +53,12 @@ export default async function TickerPage({ params }: Params) {
   if (!t) notFound();
   const now = Date.now();
 
-  const [book, news, own] = await Promise.all([readLiveIdeas(), readHeadlines(), readTickerNews(t, 10)]);
+  const [book, news, own, quote] = await Promise.all([
+    readLiveIdeas(),
+    readHeadlines(),
+    readTickerNews(t, 10),
+    getQuote(t).catch(() => null),
+  ]);
   const ideas = book.state === "ok" ? book.rows.filter((i) => bookSymbol(i.instrument) === t) : [];
   // REVIVAL P20 — the ticker's own news and SEC filings, plus any desk
   // headline that names it. Down sources are named under the list.
@@ -79,52 +85,41 @@ export default async function TickerPage({ params }: Params) {
           <WatchButton ticker={t} />
           <FollowButton ticker={t} />
         </div>
+        {quote ? (
+          <p className="tk-quote">
+            <b>${quote.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>
+            <span className={quote.chgPct > 0 ? "up" : quote.chgPct < 0 ? "down" : ""}>
+              {quote.chgPct > 0 ? "+" : quote.chgPct < 0 ? "−" : ""}
+              {Math.abs(quote.chgPct).toFixed(2)}% {changeWhen(now)}
+            </span>
+            <i>Delayed</i>
+          </p>
+        ) : null}
         <nav className="tk-jump" aria-label="On this page">
-          <a href="#ideas">Ideas</a>
+          {ideas.length ? <a href="#ideas">Ideas</a> : null}
+          <a href="#news">News</a>
           <a href="#trade">Find a trade</a>
           <a href="#magnets">Magnets</a>
           <a href="#options">Options</a>
-          <a href="#news">News</a>
-          <a href="#congress">Congress</a>
         </nav>
       </header>
 
-      <section id="ideas" className="td-card ti tk-sec" aria-label={`${t} ideas`}>
-        <div className="td-head">
-          <h2 className="td-label">
-            Ideas <TierTag tier="free" />
-          </h2>
-        </div>
-        {book.state !== "ok" ? (
-          <p className="td-meta">The ideas board can&apos;t be reached right now.</p>
-        ) : ideas.length === 0 ? (
-          <p className="td-meta">No live idea on {t} right now.</p>
-        ) : (
+      {book.state === "ok" && ideas.length ? (
+        <section id="ideas" className="td-card ti tk-sec" aria-label={`${t} ideas`}>
+          <div className="td-head">
+            <h2 className="td-label">Ideas</h2>
+          </div>
           <ul className="ti-list">
             {ideas.map((i) => (
               <IdeaTile key={i.id} idea={i} clock={now} />
             ))}
           </ul>
-        )}
-      </section>
-
-      <div id="trade" className="tk-sec">
-        <StrategyFinder symbol={t} />
-      </div>
-
-      <div id="magnets" className="tk-sec">
-        <MagnetsCard symbol={t} />
-      </div>
-
-      <div id="options" className="tk-sec">
-        <UnusualCard symbol={t} limit={8} />
-      </div>
+        </section>
+      ) : null}
 
       <section id="news" className="td-card tk-sec" aria-label={`${t} news`}>
         <div className="td-head">
-          <h2 className="td-label">
-            News <TierTag tier="free" />
-          </h2>
+          <h2 className="td-label">News</h2>
         </div>
         {headlines.length === 0 ? (
           <p className="td-meta">
@@ -148,20 +143,17 @@ export default async function TickerPage({ params }: Params) {
         {newsDown.length && newsDown.length < 3 ? <p className="td-meta">Not answering right now: {newsDown.join(", ")}</p> : null}
       </section>
 
-      <section id="congress" className="td-card tk-sec" aria-label="Congress trades">
-        <div className="td-head">
-          <h2 className="td-label">
-            Congress trades <TierTag tier="free" />
-          </h2>
-        </div>
-        <p className="td-meta">
-          Members&apos; trade reports are filed as documents, so August can&apos;t match them to {t} yet. The newest House filings are on the{" "}
-          <Link className="td-link" href="/#congress">
-            front page
-          </Link>
-          .
-        </p>
-      </section>
+      <div id="trade" className="tk-sec">
+        <StrategyFinder symbol={t} />
+      </div>
+
+      <div id="magnets" className="tk-sec">
+        <MagnetsCard symbol={t} />
+      </div>
+
+      <div id="options" className="tk-sec">
+        <UnusualCard symbol={t} limit={8} />
+      </div>
 
       <Disclaimer />
     </main>

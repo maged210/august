@@ -57,6 +57,16 @@ function fmtExpiry(iso: string): string {
   return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}`;
 }
 
+/** "Fri 4:02 PM ET" from the chain's own quote time, else the fetch time */
+function stampText(stamp: string | null, fetchedAt: number): string {
+  const t = stamp ? Date.parse(stamp) : NaN;
+  const at = Number.isFinite(t) ? t : fetchedAt;
+  const sameDay = new Date(at).toDateString() === new Date().toDateString();
+  return sameDay
+    ? `at ${fmtEtClock(at)}`
+    : new Date(at).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET";
+}
+
 export default function OptionsIdeasCard({
   endpoint = "/api/intel/options-ideas",
   limit = 3,
@@ -64,7 +74,10 @@ export default function OptionsIdeasCard({
 }: OptionsIdeasCardProps) {
   const read = useIntelRead<OptionIdeaRow>(endpoint, "rows", pollMs);
 
-  const rows = read.state === "ok" ? read.rows.slice(0, Math.max(0, limit)) : [];
+  // the labelled sample slip only fills space: drop it once real slips fill the card
+  const all = read.state === "ok" ? read.rows : [];
+  const real = all.filter((r) => !isSampleId(r.ideaId));
+  const rows = (real.length >= limit ? real : all).slice(0, Math.max(0, limit));
   const skipped: SkippedIdea[] =
     read.state === "ok" && Array.isArray(read.body.skipped) ? (read.body.skipped as SkippedIdea[]) : [];
   const gap = read.state === "ok" ? degradedLine(read.failed) : null;
@@ -76,11 +89,11 @@ export default function OptionsIdeasCard({
     <section className="td-card op-card" aria-label="Options ideas">
       <div className="td-head">
         <h2 className="td-label">
-          Options slips <span className="op-premium" title="Premium tier preview, free for now">Premium</span>
+          Options slips
         </h2>
         {read.state === "ok" ? (
           <span className="td-chips">
-            <DataTag kind="delayed" detail={src} title={stamp ? `${src} delayed chain · source stamp ${stamp}` : `${src} delayed chain`} />
+            <DataTag kind="delayed" detail={src} title={`${src} delayed chain`} />
             <DataTag kind="calc" title={CALC_TITLE} />
           </span>
         ) : read.state === "unavailable" ? (
@@ -89,7 +102,7 @@ export default function OptionsIdeasCard({
       </div>
 
       {read.state === "pending" ? (
-        <p className="td-meta">loading…</p>
+        <p className="td-meta">Loading…</p>
       ) : read.state === "unavailable" ? (
         <>
           <p className="td-meta">Options ideas can&apos;t be computed right now.</p>
@@ -188,8 +201,7 @@ export default function OptionsIdeasCard({
       )}
 
       <div className="td-foot">
-        {fetchedAt !== null ? <span>chain fetched {fmtEtClock(fetchedAt)}</span> : <span />}
-        {stamp ? <span>source stamp {stamp}</span> : null}
+        {fetchedAt !== null ? <span>Prices checked {stampText(stamp, fetchedAt)}</span> : <span />}
       </div>
     </section>
   );

@@ -18,6 +18,7 @@
 // PURE: radarSignals, composeRadarPush, whenLabel. scanRadar fetches.
 
 import type { ExpectedMove } from "./earnings";
+import { changeWhen } from "./brief";
 import type { UnusualRow } from "./unusual-options";
 
 export type RadarKind = "earnings" | "options" | "move" | "high" | "low";
@@ -97,6 +98,14 @@ const usd = (n: number) => `$${n >= 100 ? n.toFixed(0) : n.toFixed(2)}`;
 
 /** PURE. The typical (median) size of a daily move, from closes before today.
  *  The median keeps one wild day from making every later move look normal. */
+/** "2026-12-11" to "Dec 11"; anything else passes through */
+export function shortDay(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return ymd;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 export function normalDay(closes: readonly number[]): number | null {
   const c = closes.filter((x) => Number.isFinite(x) && x > 0);
   if (c.length < 6) return null;
@@ -142,7 +151,7 @@ export function radarSignals(i: RadarInput): RadarSignal[] {
       kind: "options",
       symbol: sym,
       title: `unusual ${kind}`,
-      body: `$${top.strike} ${kind} for ${top.expiry}: ${top.volume.toLocaleString("en-US")} contracts traded${prem}.${ratio}${more}`,
+      body: `$${top.strike} ${kind} for ${shortDay(top.expiry)}: ${top.volume.toLocaleString("en-US")} contracts traded${prem}.${ratio}${more}`,
       rank: 35,
     });
   }
@@ -154,11 +163,12 @@ export function radarSignals(i: RadarInput): RadarSignal[] {
     const a = Math.abs(i.chgPct);
     if (nd != null && nd > 0 && a >= MOVE_MIN_PCT && a >= MOVE_MULT * nd) {
       const x = a / nd;
+      const dayWord = changeWhen(i.now);
       out.push({
         kind: "move",
         symbol: sym,
-        title: `${i.chgPct >= 0 ? "up" : "down"} ${pct(i.chgPct)} today`,
-        body: `${sym} is ${i.chgPct >= 0 ? "up" : "down"} ${pct(i.chgPct)} today, about ${x.toFixed(1)}× a normal day (${nd.toFixed(1)}%).`,
+        title: `${i.chgPct >= 0 ? "up" : "down"} ${pct(i.chgPct)} ${dayWord}`,
+        body: `${sym} ${dayWord === "today" ? "is" : "was"} ${i.chgPct >= 0 ? "up" : "down"} ${pct(i.chgPct)} ${dayWord === "today" ? "today" : `on ${dayWord}`}, about ${x.toFixed(1)}× a normal day (${nd.toFixed(1)}%).`,
         rank: 30,
       });
     }

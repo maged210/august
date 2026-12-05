@@ -22,6 +22,7 @@ import Disclaimer from "@/components/Disclaimer";
 import TickerTape from "@/components/swipe/TickerTape";
 import BriefBar from "@/components/swipe/BriefBar";
 import InstallCard from "@/components/swipe/InstallCard";
+import WelcomeSheet from "@/components/swipe/WelcomeSheet";
 import CallItCard from "@/components/swipe/CallItCard";
 import MyNewsCard from "@/components/swipe/MyNewsCard";
 import TimeMachineCard from "@/components/swipe/TimeMachineCard";
@@ -102,6 +103,7 @@ export default function SwipeHome() {
   return (
     <div className="swh" data-tab={tab}>
       <TickerTape />
+      <WelcomeSheet />
       <main className="swh-main">
         <section className={`swh-pane${tab === "today" ? "" : " swh-off"}`} aria-label="Today's trades">
           <BriefBar onOpen={openBrief} fresh={fresh} />

@@ -70,7 +70,7 @@ export default function NqLevelsModule({ liveIdeas }: { liveIdeas: PublicIdea[] 
         ) : err ? (
           <DataTag kind="unavail" title="levels feed unreachable" />
         ) : (
-          <span className="hb-pending">loading…</span>
+          <span className="hb-pending">Loading…</span>
         )}
       </div>
       {data && l ? (

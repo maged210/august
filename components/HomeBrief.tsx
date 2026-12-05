@@ -488,7 +488,7 @@ export default function HomeBrief({
                   </span>
                 </span>
               ) : q.state === "pending" ? (
-                <span className="td-meta">loading…</span>
+                <span className="td-meta">Loading…</span>
               ) : (
                 <DataTag kind="unavail" compact title={`${label}: no fresh price from the latest quotes round`} />
               )}
@@ -510,7 +510,7 @@ export default function HomeBrief({
             ) : null}
           </div>
           {tapeNotes === null ? (
-            <p className="td-meta">{tapeErr !== null ? "The tape can't be reached right now." : "loading…"}</p>
+            <p className="td-meta">{tapeErr !== null ? "The tape can't be reached right now." : "Loading…"}</p>
           ) : tapeNotes.length === 0 ? (
             <p className="td-meta">Nothing on the tape yet.</p>
           ) : (
@@ -560,7 +560,7 @@ export default function HomeBrief({
           ) : null}
         </div>
         {lv.state === "pending" ? (
-          <p className="td-meta">loading…</p>
+          <p className="td-meta">Loading…</p>
         ) : lv.state === "unavailable" ? (
           <p className="td-meta">NQ levels can&apos;t be read right now.</p>
         ) : (
@@ -608,7 +608,7 @@ export default function HomeBrief({
           ) : null}
         </div>
         {live === null ? (
-          <p className="td-meta">{liveErr !== null ? "The desk can't be reached right now." : "loading…"}</p>
+          <p className="td-meta">{liveErr !== null ? "The desk can't be reached right now." : "Loading…"}</p>
         ) : (
           (() => {
             const etDay = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" });

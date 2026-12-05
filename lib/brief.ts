@@ -129,6 +129,28 @@ export function marketClock(now: number): MarketClock {
   return { open: false, label: "Market closed", next: "", nextAt: now, note: null };
 }
 
+/** PURE. The word for when a delayed day change happened: "today" once the
+ *  session has opened on a trading day, otherwise the last session's day
+ *  ("Fri"), so a weekend card never says a Friday move happened "today". */
+/** Prose form of changeWhen: "today", or "on Friday" when the market is shut. */
+export function sessionPhrase(now: number): string {
+  const w = changeWhen(now);
+  const full: Record<string, string> = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" };
+  return w === "today" ? "today" : full[w] ? `on ${full[w]}` : "on the last trading day";
+}
+
+export function changeWhen(now: number): string {
+  const t = etParts(now);
+  if (isTradingDay(t) && t.h * 60 + t.mi >= OPEN_MIN) return "today";
+  let probe = etToMs(t.y, t.m, t.d, 12 * 60) - 24 * 3_600_000;
+  for (let i = 0; i < 10; i++) {
+    const p = etParts(probe);
+    if (isTradingDay(p)) return DAYNAME[p.wd];
+    probe = etToMs(p.y, p.m, p.d, 12 * 60) - 24 * 3_600_000;
+  }
+  return "last close";
+}
+
 // ── mood gauge ───────────────────────────────────────────────────────────────
 
 export type MoodInputs = {
@@ -263,10 +285,10 @@ export function parseWeekEcon(list: unknown, keepMedium = true): WeekEvent[] {
 // ── the tape ─────────────────────────────────────────────────────────────────
 
 export const TAPE: ReadonlyArray<{ symbol: string; label: string; link: string | null; kind: "pct" | "yield" }> = [
-  { symbol: "SPY", label: "S&P 500", link: "SPY", kind: "pct" },
-  { symbol: "QQQ", label: "Nasdaq", link: "QQQ", kind: "pct" },
-  { symbol: "DIA", label: "Dow", link: "DIA", kind: "pct" },
-  { symbol: "IWM", label: "Small caps", link: "IWM", kind: "pct" },
+  { symbol: "SPY", label: "SPY", link: "SPY", kind: "pct" },
+  { symbol: "QQQ", label: "QQQ", link: "QQQ", kind: "pct" },
+  { symbol: "DIA", label: "DIA", link: "DIA", kind: "pct" },
+  { symbol: "IWM", label: "IWM", link: "IWM", kind: "pct" },
   { symbol: "^VIX", label: "VIX", link: null, kind: "pct" },
   { symbol: "^TNX", label: "10Y yield", link: null, kind: "yield" },
   { symbol: "DX-Y.NYB", label: "Dollar", link: null, kind: "pct" },

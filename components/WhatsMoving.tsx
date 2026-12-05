@@ -54,7 +54,7 @@ export default function WhatsMoving({ pollMs = 300_000 }: { pollMs?: number }) {
         ) : null}
       </div>
       {read.state === "pending" ? (
-        <p className="td-meta">loading…</p>
+        <p className="td-meta">Loading…</p>
       ) : read.state === "unavailable" ? (
         <p className="td-meta">Sectors and movers can&apos;t be read right now: {read.reason}.</p>
       ) : (

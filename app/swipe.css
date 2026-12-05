@@ -326,7 +326,7 @@ body:has(.swh) .tone-toggle { display: none; }
   cursor: pointer;
 }
 .me-box { background: var(--paper-card); border: 1px solid var(--paper-hair); border-radius: 18px; padding: 14px 16px; }
-.me-box h2 { margin: 0 0 10px; font-size: 0.78rem; font-weight: 700; color: var(--paper-mute); text-transform: uppercase; letter-spacing: 0.08em; }
+.me-box h2 { margin: 0 0 10px; font-size: 1.15rem; font-weight: 800; color: var(--paper-ink); letter-spacing: -0.01em; }
 .me-note { margin: 0; color: var(--paper-mute); font-size: 0.88rem; }
 .me-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .me-chips a { display: inline-block; padding: 7px 12px; border-radius: 999px; background: var(--paper-stage); color: var(--paper-ink); font: 700 0.86rem var(--font-mono), monospace; text-decoration: none; }
@@ -365,7 +365,7 @@ body:has(.swh) .tone-toggle { display: none; }
 /* REVIVAL P19 — WATCHLIST RADAR (Me tab) */
 .radar { display: grid; gap: 10px; }
 .radar-head { display: flex; align-items: center; justify-content: space-between; }
-.radar-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--paper-ink); font-size: 0.9rem; }
+.radar-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--paper-ink); font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; text-transform: none; }
 .radar-ping { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #16a34a; }
 .radar-ping::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #16a34a; opacity: 0; animation: radar-ping 2.2s ease-out infinite; }
 @keyframes radar-ping { 0% { transform: scale(0.4); opacity: 0.8; } 100% { transform: scale(1.6); opacity: 0; } }
@@ -511,7 +511,7 @@ body:has(.swh) .tone-toggle { display: none; }
 .mn-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--paper-mute); }
 .mn-sym { font: 800 0.76rem var(--font-mono), monospace; color: #1d4ed8; text-decoration: none; padding: 1px 7px; border-radius: 6px; background: rgba(29, 78, 216, 0.09); }
 .mn-tag { font: 700 0.66rem var(--font-sans), sans-serif; letter-spacing: 0.05em; color: #b45309; background: rgba(180, 83, 9, 0.12); padding: 1px 6px; border-radius: 999px; }
-.mn-head-line { color: var(--paper-ink); text-decoration: none; font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
+.mn-head-line { color: var(--paper-ink); text-decoration: none; font-size: 0.95rem; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .mn-filing .mn-head-line { font-weight: 700; }
 .mn-more { justify-self: start; border: 0; background: none; color: #1d4ed8; font: 700 0.86rem var(--font-sans), sans-serif; padding: 0; cursor: pointer; }
 .mn-foot { margin: 0; font-size: 0.76rem; color: var(--paper-mute); }
@@ -576,3 +576,4 @@ body:has(.swh) .tone-toggle { display: none; }
 .bgb-more a { color: #c2410c; font-weight: 700; text-decoration: none; }
 .bgb-foot { margin: 0; font-size: 0.76rem; line-height: 1.4; color: var(--paper-mute); }
 .bgb-rules-btn { border: 0; background: none; padding: 0; color: #c2410c; font: 700 0.76rem var(--font-sans), sans-serif; cursor: pointer; text-decoration: underline; }
+.radar-when { font-style: normal; color: var(--paper-mute); font-weight: 500; }

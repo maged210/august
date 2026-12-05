@@ -17,9 +17,9 @@
   text-transform: none;
   vertical-align: middle;
 }
+/* P21: everything is free today, so the "Free" pill was noise; only Premium shows */
 .tier-free {
-  color: var(--paper-up);
-  background: rgb(var(--paper-up-rgb) / 0.1);
+  display: none;
 }
 .tier-premium {
   color: var(--paper-accent);
@@ -274,3 +274,11 @@ a.uo-sym:hover { text-decoration: underline; }
 .fs-none { font-size: 0.8rem; color: var(--paper-mute); margin: 4px 0; }
 .fs-mixed { margin-top: 8px; }
 .tk-news .mn-tag { font: 700 0.66rem var(--font-sans), sans-serif; letter-spacing: 0.05em; color: #b45309; background: rgba(180, 83, 9, 0.12); padding: 1px 6px; border-radius: 999px; vertical-align: 1px; }
+
+/* P21 — price line under the ticker name */
+.tk-quote { margin: 6px 0 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tk-quote b { font: 800 1.6rem var(--font-mono), ui-monospace, monospace; color: var(--paper-ink); letter-spacing: -0.02em; }
+.tk-quote span { font: 700 0.95rem var(--font-mono), ui-monospace, monospace; color: var(--paper-mute); }
+.tk-quote span.up { color: var(--paper-up); }
+.tk-quote span.down { color: var(--paper-down); }
+.tk-quote i { font-style: normal; font-size: 0.72rem; color: var(--paper-mute); }

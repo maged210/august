@@ -184,7 +184,7 @@ export default function NewsList({
       ) : null}
 
       {surface === "loading" ? (
-        <p className="nl-meta">loading…</p>
+        <p className="nl-meta">Loading…</p>
       ) : surface === "unreachable" ? (
         <p className="nl-meta">Headlines can&apos;t be reached right now — {wire.err}.</p>
       ) : surface === "empty" ? (

@@ -6,6 +6,7 @@
 // Followed tickers also alert you (the radar cron, a few times a trading day).
 // The read works on the read-only preview; following needs the live app.
 
+import { changeWhen } from "@/lib/brief";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWatchlist } from "@/lib/watch-client";
 import { PREVIEW_NOTE, setFollow } from "@/lib/follow-client";
@@ -170,7 +171,7 @@ export default function RadarBox({ active, follows, writable, onFollows }: Props
                       {r.chgPct != null ? (
                         <span className={r.chgPct >= 0 ? "radar-up" : "radar-down"}>
                           {r.chgPct >= 0 ? "+" : ""}
-                          {r.chgPct.toFixed(2)}%
+                          {r.chgPct.toFixed(2)}% <i className="radar-when">{changeWhen(Date.now())}</i>
                         </span>
                       ) : null}
                     </div>

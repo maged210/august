@@ -33,6 +33,17 @@
   text-transform: uppercase;
   color: var(--paper-mute);
 }
+/* P21 polish: card titles read as titles everywhere, matching the newer cards */
+h2.td-label,
+.wl .td-head > .bf-kicker {
+  font-family: var(--font-geist), "Geist", system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--paper-ink);
+  line-height: 1.25;
+}
 .td-sublabel {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: var(--type-label);

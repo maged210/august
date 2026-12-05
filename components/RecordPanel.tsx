@@ -24,7 +24,7 @@ export default function RecordPanel() {
         ) : null}
       </div>
       {read.state === "pending" ? (
-        <p className="td-meta">loading…</p>
+        <p className="td-meta">Loading…</p>
       ) : read.state === "unavailable" ? (
         <p className="td-meta">The record can&apos;t be read right now: {read.reason}.</p>
       ) : read.rows.length === 0 ? (

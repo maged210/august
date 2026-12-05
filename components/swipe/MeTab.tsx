@@ -100,6 +100,10 @@ export default function MeTab({ active }: { active: boolean }) {
       </section>
 
       <section className="me-box me-rows">
+        <a className="me-row" href="#welcome">
+          <span>How August works</span>
+          <span aria-hidden>›</span>
+        </a>
         <a className="me-row" href="/?view=chat">
           <span>Classic desk</span>
           <span aria-hidden>›</span>

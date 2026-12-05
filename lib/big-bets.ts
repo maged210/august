@@ -71,11 +71,11 @@ export function betLine(r: UnusualRow): string {
   if (r.moneyness != null) {
     where =
       Math.abs(r.moneyness) < 0.01
-        ? ", right at today's price"
-        : `, ${Math.round(Math.abs(r.moneyness) * 100)}% ${r.moneyness > 0 ? "above" : "below"} today's price`;
+        ? ", right at the stock's price"
+        : `, ${Math.round(Math.abs(r.moneyness) * 100)}% ${r.moneyness > 0 ? "above" : "below"} the stock's price`;
   }
   let why = "One of the biggest trades of the day.";
-  if (r.oi === 0) why = "All new: none were open before today.";
+  if (r.oi === 0) why = "All new: none of these were open before.";
   else if (r.volOi != null && r.volOi >= BIG_MIN_VOL_OI) {
     why = `That's ${r.volOi >= 10 ? Math.round(r.volOi) : r.volOi.toFixed(1)}× the contracts already open.`;
   }

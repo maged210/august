@@ -26,16 +26,36 @@ if (typeof window !== "undefined") {
   });
 }
 
-function standalone(): boolean {
+export function standalone(): boolean {
   return (
     window.matchMedia?.("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
 }
 
-function isIos(): boolean {
+export function isIos(): boolean {
   const ua = navigator.userAgent;
   return /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+}
+
+/** P21 — the welcome sheet shares the held install prompt */
+export function canInstall(): boolean {
+  return held !== null;
+}
+export async function promptInstall(): Promise<boolean> {
+  if (!held) return false;
+  const e = held;
+  held = null;
+  subs.forEach((f) => f());
+  await e.prompt();
+  const r = await e.userChoice.catch(() => null);
+  return r?.outcome === "accepted";
+}
+export function onInstallChange(f: () => void): () => void {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
 }
 
 export default function InstallCard() {
@@ -110,7 +130,7 @@ export default function InstallCard() {
   );
 }
 
-function ShareGlyph() {
+export function ShareGlyph() {
   return (
     <svg className="ins-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />

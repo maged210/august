@@ -329,7 +329,23 @@ async function fetchYahooChart(symbol: string): Promise<Chart> {
   }
   const prior =
     pi >= 0 ? { o: num(q.open[pi]), h: num(q.high[pi]), l: num(q.low[pi]), c: num(q.close[pi]) } : null;
-  const prevClose = prior ? prior.c : num(meta.chartPreviousClose);
+  // the day change runs from the close BEFORE the session the price belongs to:
+  // on a weekend or holiday the price is Friday's close, so the change is
+  // Friday against Thursday (POLISH: it read +0.00% all weekend). The `prior`
+  // bar above stays the last finished day, which is what the levels want.
+  let prevClose = prior ? prior.c : num(meta.chartPreviousClose);
+  const mt = num(meta.regularMarketTime);
+  if (!crypto && mt > 0) {
+    const session = etDate(mt);
+    if (session < today) {
+      for (let i = ts.length - 1; i >= 0; i--) {
+        if (q.close?.[i] != null && etDate(ts[i]) < session) {
+          prevClose = num(q.close[i]);
+          break;
+        }
+      }
+    }
+  }
   const chgPct = prevClose ? ((price - prevClose) / prevClose) * 100 : 0;
   const closes: number[] = (q.close || []).filter((c: unknown) => c != null).map(num);
   return { symbol: meta.symbol || symbol, price, prevClose, chgPct, prior, closes };

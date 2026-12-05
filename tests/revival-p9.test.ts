@@ -308,3 +308,24 @@ test("the options source defaults to Yahoo and can be switched back", () => {
   assert.equal(chainSource("yahoo").short, "Yahoo");
   assert.equal(chainSource("cboe").short, "Cboe");
 });
+
+test("congress: names and districts read cleanly (P21)", async () => {
+  const { memberName, memberDistrict } = await import("../lib/congress-names");
+  assert.equal(memberName("Hon. John J Mr McGuire III"), "John J McGuire III");
+  assert.equal(memberName("Hon.  Ann   O'Neil"), "Ann O'Neil");
+  assert.equal(memberDistrict("CA16"), "CA-16");
+  assert.equal(memberDistrict("CA01"), "CA-1");
+  assert.equal(memberDistrict("WY00"), "WY at-large");
+  assert.equal(memberDistrict("DC"), "DC");
+});
+
+test("day-change label says which session it was (P21)", async () => {
+  const { changeWhen, sessionPhrase } = await import("../lib/brief");
+  // Sat Dec 5 2026, noon ET
+  assert.equal(changeWhen(Date.parse("2026-12-05T17:00:00Z")), "Fri");
+  assert.equal(sessionPhrase(Date.parse("2026-12-05T17:00:00Z")), "on Friday");
+  // Mon Dec 7 before the open: still Friday's move
+  assert.equal(changeWhen(Date.parse("2026-12-07T13:00:00Z")), "Fri");
+  // Mon Dec 7 after the open
+  assert.equal(changeWhen(Date.parse("2026-12-07T16:00:00Z")), "today");
+});

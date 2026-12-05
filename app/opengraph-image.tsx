@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 // The card a texted/posted link unfurls into: dark, the mark, one line.
 // Twitter inherits this image via the summary_large_image card.
 
-export const alt = "AUGUST — a private intelligence companion";
+export const alt = "AUGUST: free trade ideas, options flow and market news";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -64,10 +64,10 @@ export default async function OpengraphImage() {
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 92, letterSpacing: 26, color: BONE }}>AUGUST</div>
           <div style={{ fontSize: 25, letterSpacing: 7, color: ASH, marginTop: 30 }}>
-            A PRIVATE INTELLIGENCE COMPANION
+            TRADE IDEAS · OPTIONS FLOW · NEWS
           </div>
           <div style={{ fontSize: 15, letterSpacing: 5, color: STEEL, marginTop: 64 }}>
-            LOCATION — UNDISCLOSED
+            FREE · MADE FOR YOUR PHONE
           </div>
         </div>
         <div

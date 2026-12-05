@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { BigBet, BigBetsBody } from "@/lib/big-bets";
+import { sessionPhrase } from "@/lib/brief";
 
 const money = (n: number) =>
   n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : `$${Math.round(n / 1e3)}K`;
@@ -47,7 +48,7 @@ export default function BigBetsCard() {
       <header className="bgb-head">
         <div>
           <h2 className="bgb-title">Big bets</h2>
-          <p className="bgb-sub">The biggest unusual options trades today across {body && body.ok ? body.screened : 30} big names.</p>
+          <p className="bgb-sub">The biggest unusual options trades {sessionPhrase(Date.now())} across {body && body.ok ? body.screened : 30} big names.</p>
         </div>
         {body ? (
           <button type="button" className="bgb-refresh" onClick={() => void load()} aria-label="Check again">
@@ -135,7 +136,9 @@ export default function BigBetsCard() {
           ) : (
             <p className="bgb-note">
               {side === "all"
-                ? "No big bets yet today. They show up once trades of $250K or more come in."
+                ? sessionPhrase(Date.now()) === "today"
+                  ? "No big bets yet today. They show up once trades of $250K or more come in."
+                  : "No big bets from the last session. New ones show up once the market opens."
                 : `No big ${side === "C" ? "call" : "put"} bets on the board right now.`}
             </p>
           )}

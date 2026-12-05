@@ -56,7 +56,7 @@ export default function CountdownRow() {
     return (
       <section className="td-card td-next" aria-label="Next high-impact print">
         {head(err ? <DataTag kind="unavail" title="the calendar feed is unreachable" /> : null)}
-        <p className="td-meta">{err ? "The calendar feed can't be reached right now." : "loading…"}</p>
+        <p className="td-meta">{err ? "The calendar feed can't be reached right now." : "Loading…"}</p>
       </section>
     );
   }

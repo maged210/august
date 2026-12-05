@@ -154,7 +154,7 @@ export default function TheCallCard() {
           <h2 className="td-label">The call</h2>
           {misses > 0 ? <DataTag kind="unavail" title="the call can't be reached — retrying every minute" /> : null}
         </div>
-        <p className="td-meta">{misses > 0 ? "The call can't be reached right now." : "loading…"}</p>
+        <p className="td-meta">{misses > 0 ? "The call can't be reached right now." : "Loading…"}</p>
       </section>
     );
   }

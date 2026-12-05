@@ -48,7 +48,7 @@ export default function VixContextModule() {
         ) : err ? (
           <DataTag kind="unavail" title="quotes unreachable" />
         ) : (
-          <span className="hb-pending">loading…</span>
+          <span className="hb-pending">Loading…</span>
         )}
       </div>
       {vix ? (

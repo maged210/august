@@ -109,7 +109,7 @@ export default function TodaysIdeas({
         {liveErr !== null ? <DataTag kind="unavail" title={`the ideas board is unreachable: ${liveErr}`} /> : null}
       </div>
       {live === null ? (
-        <p className="td-meta">{liveErr !== null ? "The ideas board can't be reached right now." : "loading…"}</p>
+        <p className="td-meta">{liveErr !== null ? "The ideas board can't be reached right now." : "Loading…"}</p>
       ) : (
         <>
           {empty ? <p className="ti-empty">{empty}</p> : null}

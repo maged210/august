@@ -68,7 +68,7 @@ export default function FlowView({ endpoint = "/api/intel/flow", limit = 7, poll
       </p>
 
       {read.state === "pending" ? (
-        <p className="td-meta">loading…</p>
+        <p className="td-meta">Loading…</p>
       ) : read.state === "unavailable" ? (
         <>
           <p className="td-meta">The flow proxy can&apos;t be read right now.</p>

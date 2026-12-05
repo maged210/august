@@ -201,8 +201,8 @@ test("big bets: ranked by dollars, top 10, bars against the biggest", () => {
 });
 
 test("big bets: plain sentence and money", () => {
-  assert.equal(betLine(row()), "About $4.2M of NVDA $150 calls expiring Dec 18, 8% above today's price. That's 4.0× the contracts already open.");
-  assert.match(betLine(row({ right: "P", oi: 0, volOi: null, moneyness: -0.004 })), /puts expiring Dec 18, right at today's price\. All new: none were open before today\.$/);
+  assert.equal(betLine(row()), "About $4.2M of NVDA $150 calls expiring Dec 18, 8% above the stock's price. That's 4.0× the contracts already open.");
+  assert.match(betLine(row({ right: "P", oi: 0, volOi: null, moneyness: -0.004 })), /puts expiring Dec 18, right at the stock's price\. All new: none of these were open before\.$/);
   assert.match(betLine(row({ volOi: 1.1, moneyness: null })), /expiring Dec 18\. One of the biggest trades of the day\.$/);
   assert.equal(bigMoney(850_000), "$850K");
   assert.equal(bigMoney(12_400_000), "$12M");

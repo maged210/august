@@ -32,6 +32,7 @@ import {
 } from "@/lib/deck-live";
 import { fmtEtClock } from "@/lib/use-intel-read";
 import DataTag from "@/components/DataTag";
+import { changeWhen } from "@/lib/brief";
 
 type Load =
   | { state: "loading" }
@@ -417,7 +418,7 @@ function TradeCard({
             <>
               <b>{cell(q.price)}</b>
               <i className={q.chgPct >= 0 ? "dk-up" : "dk-down"}>
-                {fmtSigned(q.chgPct)} today
+                {fmtSigned(q.chgPct)} {changeWhen(Date.now())}
               </i>
             </>
           ) : live === "loading" ? (

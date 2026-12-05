@@ -30,11 +30,12 @@ const geist = Geist({
 // built-in Vercel fallback (VERCEL_PROJECT_PRODUCTION_URL), so hardcoding a
 // localhost default would ship localhost og:image URLs to production.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
-const TAGLINE = "A private intelligence companion.";
+const TAGLINE = "Free trade ideas, options flow and market news, made for your phone.";
+const SHARE_TITLE = "August: trade ideas, options flow and news";
 
 export const metadata: Metadata = {
   ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
-  title: "AUGUST",
+  title: SHARE_TITLE,
   description: TAGLINE,
   applicationName: "AUGUST",
   // feat/v4-2-today — the stage is paper: "default" gives the installed PWA a
@@ -42,14 +43,14 @@ export const metadata: Metadata = {
   // text over the paper stage — unreadable.)
   appleWebApp: { capable: true, statusBarStyle: "default", title: "AUGUST" },
   openGraph: {
-    title: "AUGUST",
+    title: SHARE_TITLE,
     description: TAGLINE,
     siteName: "AUGUST",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "AUGUST",
+    title: SHARE_TITLE,
     description: TAGLINE,
   },
 };

@@ -7,6 +7,7 @@
 import TierTag from "@/components/flow/TierTag";
 import { fmtDay } from "@/components/flow/fmt";
 import { useIntelRead } from "@/lib/use-intel-read";
+import { memberDistrict, memberName } from "@/lib/congress-names";
 import type { PtrFiling } from "@/lib/congress";
 import "@/app/today.css";
 import "@/app/flow.css";
@@ -23,8 +24,9 @@ export default function CongressCard({ limit = 6 }: { limit?: number }) {
         </h2>
         {read.state === "ok" ? <span className="cg-src">House filings</span> : null}
       </div>
+      <p className="td-meta cg-lede">Members of Congress must report their stock trades within 45 days. Tap a filing to see what they bought and sold.</p>
 
-      {read.state === "pending" ? <p className="td-meta">loading…</p> : null}
+      {read.state === "pending" ? <p className="td-meta">Loading…</p> : null}
       {read.state === "unavailable" ? <p className="td-meta">Unavailable: {read.reason}</p> : null}
       {read.state === "ok" && rows.length === 0 ? <p className="td-meta">No trade reports filed yet this year.</p> : null}
 
@@ -33,8 +35,8 @@ export default function CongressCard({ limit = 6 }: { limit?: number }) {
           {rows.map((r) => (
             <li key={r.docId} className="cg-row">
               <div className="cg-who">
-                <span className="cg-name">{r.name}</span>
-                {r.district ? <span className="cg-dst">{r.district}</span> : null}
+                <span className="cg-name">{memberName(r.name)}</span>
+                {r.district ? <span className="cg-dst">{memberDistrict(r.district)}</span> : null}
               </div>
               <div className="cg-meta">
                 <span>Filed {fmtDay(r.filed)}</span>

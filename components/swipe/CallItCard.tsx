@@ -46,7 +46,16 @@ function whenText(at: number, session: CallCard["session"]): string {
   return `Reports ${label}${session ? ` ${session}` : ""}`;
 }
 
-const usd = (n: number) => `$${n >= 100 ? n.toFixed(0) : n.toFixed(2)}`;
+/** one money style for a price range: cents only when both ends are under $100 */
+const usdRange = (lo: number, hi: number) => {
+  const d = Math.max(lo, hi) >= 100 ? 0 : 2;
+  const f = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+  return `${f(lo)} to ${f(hi)}`;
+};
+/** the crowd split only means something once a few people have picked */
+const CROWD_MIN = 5;
+const crowdOf = (c: { bigger: number; smaller: number } | null | undefined) =>
+  c && c.bigger + c.smaller >= CROWD_MIN ? crowdSplit(c) : null;
 
 function readLocal(): LocalCalls {
   try {
@@ -197,7 +206,7 @@ export default function CallItCard() {
         <ul className="ci-rail">
           {cards.map((c) => {
             const mine = local?.picks[c.id]?.pick ?? c.mine;
-            const split = crowdSplit(c.crowd);
+            const split = crowdOf(c.crowd);
             return (
               <li key={c.id} className={`ci-card${mine ? " is-picked" : ""}`}>
                 <div className="ci-top">
@@ -213,7 +222,7 @@ export default function CallItCard() {
                 <div className="ci-move">
                   <b>±{c.movePct.toFixed(1)}%</b>
                   <span>
-                    priced in · {usd(c.low)} to {usd(c.high)}
+                    priced in · {usdRange(c.low, c.high)}
                   </span>
                 </div>
                 <div className="ci-btns">

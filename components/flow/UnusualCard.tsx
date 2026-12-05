@@ -38,7 +38,7 @@ export default function UnusualCard({ symbol, limit = 6 }: { symbol?: string; li
         ) : null}
       </div>
 
-      {read.state === "pending" ? <p className="td-meta">loading…</p> : null}
+      {read.state === "pending" ? <p className="td-meta">Loading…</p> : null}
       {read.state === "unavailable" ? <p className="td-meta">Unavailable: {read.reason}</p> : null}
 
       {read.state === "ok" && rows.length === 0 ? (

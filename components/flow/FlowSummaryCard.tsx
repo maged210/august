@@ -61,7 +61,7 @@ export default function FlowSummaryCard() {
         ) : null}
       </div>
 
-      {read.state === "pending" ? <p className="td-meta">loading…</p> : null}
+      {read.state === "pending" ? <p className="td-meta">Loading…</p> : null}
       {read.state === "unavailable" ? <p className="td-meta">Unavailable: {read.reason}</p> : null}
       {read.state === "ok" && !sum ? <p className="td-meta">The summary isn&apos;t in this read yet.</p> : null}
 
