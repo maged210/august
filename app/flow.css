@@ -273,3 +273,4 @@ a.uo-sym:hover { text-decoration: underline; }
 .fs-bear .fs-amt { margin-right: auto; color: var(--paper-down); }
 .fs-none { font-size: 0.8rem; color: var(--paper-mute); margin: 4px 0; }
 .fs-mixed { margin-top: 8px; }
+.tk-news .mn-tag { font: 700 0.66rem var(--font-sans), sans-serif; letter-spacing: 0.05em; color: #b45309; background: rgba(180, 83, 9, 0.12); padding: 1px 6px; border-radius: 999px; vertical-align: 1px; }

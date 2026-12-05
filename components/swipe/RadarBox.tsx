@@ -10,6 +10,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWatchlist } from "@/lib/watch-client";
 import { PREVIEW_NOTE, setFollow } from "@/lib/follow-client";
 import type { RadarRow, RadarKind } from "@/lib/radar";
+import { agoText, type NewsItem, type TickerNewsRow } from "@/lib/news-items";
+
+/** news this fresh shows on a ticker's Radar row */
+const NEWS_FRESH_MS = 36 * 3600_000;
 
 const MAX_FOLLOWS = 10;
 /** shown until the person has tickers of their own */
@@ -33,6 +37,7 @@ type Props = {
 export default function RadarBox({ active, follows, writable, onFollows }: Props) {
   const { list: watch, ready } = useWatchlist();
   const [rows, setRows] = useState<RadarRow[] | null>(null);
+  const [news, setNews] = useState<Map<string, NewsItem>>(new Map());
   const [asOf, setAsOf] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -52,6 +57,18 @@ export default function RadarBox({ active, follows, writable, onFollows }: Props
       return;
     }
     setFailed(false);
+    // the newest headline or filing per ticker rides along; Radar works without it
+    void fetch(`/api/news?symbols=${encodeURIComponent(key)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((b: { rows?: TickerNewsRow[] }) => {
+        const m = new Map<string, NewsItem>();
+        for (const row of b.rows ?? []) {
+          const top = row.ok ? row.items.find((n) => n.at && Date.now() - n.at < NEWS_FRESH_MS) : undefined;
+          if (top) m.set(row.symbol, top);
+        }
+        setNews(m);
+      })
+      .catch(() => setNews(new Map()));
     try {
       const r = await fetch(`/api/radar?symbols=${encodeURIComponent(key)}`, { cache: "no-store" });
       const b = (await r.json()) as { ok?: boolean; rows?: RadarRow[]; asOf?: number };
@@ -92,8 +109,8 @@ export default function RadarBox({ active, follows, writable, onFollows }: Props
     else setNote({ ok: true, text: last ?? "They're on your Radar." });
   };
 
-  const live = (rows ?? []).filter((r) => r.ok && r.signals.length) as Extract<RadarRow, { ok: true }>[];
-  const quiet = (rows ?? []).filter((r) => r.ok && !r.signals.length).map((r) => r.symbol);
+  const live = (rows ?? []).filter((r) => r.ok && (r.signals.length || news.has(r.symbol))) as Extract<RadarRow, { ok: true }>[];
+  const quiet = (rows ?? []).filter((r) => r.ok && !r.signals.length && !news.has(r.symbol)).map((r) => r.symbol);
   const unread = (rows ?? []).filter((r) => !r.ok).map((r) => r.symbol);
 
   return (
@@ -110,7 +127,7 @@ export default function RadarBox({ active, follows, writable, onFollows }: Props
         ) : null}
       </div>
       <p className="radar-lede">
-        Earnings coming up, unusual options and big moves on the tickers you care about. Followed tickers send you an alert.
+        Earnings coming up, unusual options, big moves and fresh news on the tickers you care about. Followed tickers send you an alert.
       </p>
 
       {follows && follows.length ? (
@@ -163,6 +180,12 @@ export default function RadarBox({ active, follows, writable, onFollows }: Props
                         {s.body}
                       </p>
                     ))}
+                    {news.has(r.symbol) ? (
+                      <p className="radar-news">
+                        <span className="radar-tag radar-news-tag">{news.get(r.symbol)!.kind === "filing" ? "Filing" : "News"}</span>
+                        {news.get(r.symbol)!.title} <span>· {agoText(news.get(r.symbol)!.at, Date.now())}</span>
+                      </p>
+                    ) : null}
                   </a>
                 </li>
               ))}

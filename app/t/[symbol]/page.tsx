@@ -9,6 +9,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readLiveIdeas } from "@/lib/ideas";
 import { readHeadlines } from "@/lib/headlines";
+import { readTickerNews, mergeNews, type NewsItem } from "@/lib/ticker-news";
 import { bookSymbol, matchTickers } from "@/lib/news-tickers";
 import { normalizeTicker } from "@/lib/follows";
 import { IdeaTile } from "@/components/TodaysIdeas";
@@ -51,10 +52,21 @@ export default async function TickerPage({ params }: Params) {
   if (!t) notFound();
   const now = Date.now();
 
-  const [book, news] = await Promise.all([readLiveIdeas(), readHeadlines()]);
+  const [book, news, own] = await Promise.all([readLiveIdeas(), readHeadlines(), readTickerNews(t, 10)]);
   const ideas = book.state === "ok" ? book.rows.filter((i) => bookSymbol(i.instrument) === t) : [];
-  const headlines =
-    news.state === "ok" ? news.rows.filter((h) => matchTickers(h.title, [t]).includes(t)).slice(0, 6) : [];
+  // REVIVAL P20 — the ticker's own news and SEC filings, plus any desk
+  // headline that names it. Down sources are named under the list.
+  const desk: NewsItem[] =
+    news.state === "ok"
+      ? news.rows
+          .filter((h) => matchTickers(h.title, [t]).includes(t))
+          .map((h) => ({ kind: "news", symbol: t, title: h.title, link: h.link, source: h.publisher, at: h.publishedAt }))
+      : [];
+  const headlines = mergeNews([own.state === "ok" ? own.rows : [], desk], 10);
+  const newsDown = [
+    ...(own.state === "ok" ? own.failed.map((f) => f.source) : ["Yahoo Finance news", "SEC filings"]),
+    ...(news.state === "ok" ? [] : ["CNBC"]),
+  ];
 
   return (
     <main className="tk-page">
@@ -114,25 +126,26 @@ export default async function TickerPage({ params }: Params) {
             News <TierTag tier="free" />
           </h2>
         </div>
-        {news.state !== "ok" ? (
-          <p className="td-meta">Headlines can&apos;t be reached right now.</p>
-        ) : headlines.length === 0 ? (
-          <p className="td-meta">No recent headline names {t}.</p>
+        {headlines.length === 0 ? (
+          <p className="td-meta">
+            {newsDown.length >= 3 ? "The news sources can't be reached right now." : `Nothing new on ${t} in the last two weeks.`}
+          </p>
         ) : (
           <ul className="tk-news">
             {headlines.map((h) => (
               <li key={h.link}>
                 <a href={h.link} target="_blank" rel="noopener noreferrer">
-                  {h.title}
+                  {h.kind === "filing" ? <span className="mn-tag">SEC</span> : null} {h.title}
                 </a>
                 <span className="td-meta">
-                  {h.publisher}
-                  {h.publishedAt ? ` · ${ago(h.publishedAt, now)}` : ""}
+                  {h.source}
+                  {h.at ? ` · ${ago(h.at, now)}` : ""}
                 </span>
               </li>
             ))}
           </ul>
         )}
+        {newsDown.length && newsDown.length < 3 ? <p className="td-meta">Not answering right now: {newsDown.join(", ")}</p> : null}
       </section>
 
       <section id="congress" className="td-card tk-sec" aria-label="Congress trades">

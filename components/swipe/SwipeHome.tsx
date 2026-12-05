@@ -23,6 +23,7 @@ import TickerTape from "@/components/swipe/TickerTape";
 import BriefBar from "@/components/swipe/BriefBar";
 import InstallCard from "@/components/swipe/InstallCard";
 import CallItCard from "@/components/swipe/CallItCard";
+import MyNewsCard from "@/components/swipe/MyNewsCard";
 import TimeMachineCard from "@/components/swipe/TimeMachineCard";
 import { registerServiceWorker, resyncPush } from "@/lib/push-client";
 import BriefSheet, { BRIEF_DAY_KEY } from "@/components/swipe/BriefSheet";
@@ -105,6 +106,7 @@ export default function SwipeHome() {
         <section className={`swh-pane${tab === "today" ? "" : " swh-off"}`} aria-label="Today's trades">
           <BriefBar onOpen={openBrief} fresh={fresh} />
           <Deck onFlow={() => go("flow")} />
+          <MyNewsCard />
           <CallItCard />
           <TimeMachineCard />
           <InstallCard />

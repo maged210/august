@@ -30,7 +30,7 @@ type RouteKey =
   | "push" | "pushTest" | "day" | "draft" | "commsSend" | "watchers" | "intel-track"
   | "watchlist" | "feeds" | "ideas" | "admin" | "transcripts"
   | "bars" | "tape" | "wire" | "headlines" | "pit" | "account" | "quotes" | "call"
-  | "radar" | "callit" | "timemachine";
+  | "radar" | "callit" | "timemachine" | "news" | "bigbets";
 
 // Sliding-window limits per route, per IP, per 60 seconds.
 const LIMITS: Record<RouteKey, number> = {
@@ -70,6 +70,8 @@ const LIMITS: Record<RouteKey, number> = {
   radar: 12, // REVIVAL P19 — Watchlist Radar: up to 12 tickers of Yahoo reads per call
   callit: 30, // REVIVAL P19 — Call It earnings picks: board read + one pick per card
   timemachine: 20, // REVIVAL P19 — Time Machine: one Yahoo history read per lookup
+  news: 12, // REVIVAL P20 — My news: Yahoo search + SEC feed per ticker, 10min cache
+  bigbets: 20, // REVIVAL P20 — Big bets board: one cached market scan
 };
 
 /** Positive integer from env, else the fallback. 0/garbage → fallback. */
