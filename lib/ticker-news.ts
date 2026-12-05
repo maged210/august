@@ -49,7 +49,7 @@ const isHttp = (s: unknown): s is string => typeof s === "string" && /^https:\/\
 
 /** Index funds: the words a headline uses for them. */
 const FUND_WORDS: Record<string, string[]> = {
-  SPY: ["S&P 500", "S&P500", "stock market", "Wall Street", "stocks"],
+  SPY: ["S&P 500", "S&P500", "stock market", "Wall Street"],
   VOO: ["S&P 500", "S&P500"],
   QQQ: ["Nasdaq", "tech stocks"],
   IWM: ["Russell 2000", "small caps", "small-cap"],
