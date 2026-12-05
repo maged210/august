@@ -52,7 +52,7 @@ export default function EarningsCard() {
         ) : null}
       </div>
 
-      {read.state === "pending" ? <p className="td-meta">loading the calendar…</p> : null}
+      {read.state === "pending" ? <p className="td-meta">Loading the calendar…</p> : null}
       {read.state === "unavailable" ? <p className="td-meta">Unavailable: {read.reason}</p> : null}
 
       {read.state === "ok" ? (

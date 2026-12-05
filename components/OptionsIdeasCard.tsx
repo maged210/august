@@ -77,7 +77,7 @@ export default function OptionsIdeasCard({
   // the labelled sample slip only fills space: drop it once real slips fill the card
   const all = read.state === "ok" ? read.rows : [];
   const real = all.filter((r) => !isSampleId(r.ideaId));
-  const rows = (real.length >= limit ? real : all).slice(0, Math.max(0, limit));
+  const rows = (real.length >= Math.min(limit, 3) ? real : all).slice(0, Math.max(0, limit));
   const skipped: SkippedIdea[] =
     read.state === "ok" && Array.isArray(read.body.skipped) ? (read.body.skipped as SkippedIdea[]) : [];
   const gap = read.state === "ok" ? degradedLine(read.failed) : null;

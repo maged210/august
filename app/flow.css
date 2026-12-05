@@ -282,3 +282,6 @@ a.uo-sym:hover { text-decoration: underline; }
 .tk-quote span.up { color: var(--paper-up); }
 .tk-quote span.down { color: var(--paper-down); }
 .tk-quote i { font-style: normal; font-size: 0.72rem; color: var(--paper-mute); }
+
+/* P21 — long headlines stop at three lines */
+.tk-news a { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

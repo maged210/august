@@ -99,7 +99,7 @@ export default function MagnetsCard({ symbol: initial = "SPY", editable = false 
         {u ? <span className="sf-price">{money(u)}</span> : null}
       </div>
 
-      {load.state === "pending" ? <p className="td-meta">loading {symbol}&apos;s open contracts…</p> : null}
+      {load.state === "pending" ? <p className="td-meta">Loading {symbol}&apos;s open contracts…</p> : null}
       {load.state === "down" ? <p className="td-meta">Can&apos;t read {symbol}&apos;s options right now: {load.reason}.</p> : null}
 
       {load.state === "ok" && m ? (
