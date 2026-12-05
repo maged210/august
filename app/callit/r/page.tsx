@@ -51,7 +51,7 @@ export default async function CallItSharePage({ searchParams }: Props) {
       {v.state !== "bad" ? (
         <section className={`cis ${v.state === "graded" ? (v.right ? "is-right" : "is-wrong") : ""}`} aria-label="A shared call">
           <p className="cis-kicker">
-            Call It · {v.ask.symbol} reported {day(v.ask.reportDay)}
+            Call It · {v.ask.symbol} {v.state === "graded" || v.ask.reportDay < new Date().toISOString().slice(0, 10) ? "reported" : "reports"} {day(v.ask.reportDay)}
           </p>
           {v.state === "graded" ? (
             <>
