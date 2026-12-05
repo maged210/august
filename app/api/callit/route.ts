@@ -1,5 +1,5 @@
 // REVIVAL P19 — CALL IT. Bigger or smaller than the move the options price in?
-//   GET                → { ok, writable, cards, next, score, leaders, rules }
+//   GET                → { ok, writable, cards, next, score, leaders (top 10), me (your rank), results, rules }
 //   GET ?check=ID,ID   → { ok, results: { [id]: { actualPct } | null } }  (grades this device's picks)
 //   POST { id, pick }  → { ok, mine, crowd } | 503 on the read-only preview
 import { type NextRequest } from "next/server";
@@ -9,7 +9,7 @@ import { pidFor } from "@/lib/pit";
 import { writesAllowed } from "@/lib/write-guard";
 import { getDailyBars } from "@/lib/markets";
 import { CALLIT_RULES, parseCardId, reactionMove, type Session } from "@/lib/callit";
-import { leaders, readCardState, readScore, recordPick, upcomingCards } from "@/lib/callit-store";
+import { readCardState, readScore, recentResults, recordPick, standings, upcomingCards } from "@/lib/callit-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,10 +51,10 @@ export async function GET(req: NextRequest): Promise<Response> {
   const cid = pidFor(principal);
   const state = await readCardState(up.cards.map((c) => c.id), cid);
   const cards = up.cards.map((c) => ({ ...c, ...(state.get(c.id) ?? { crowd: null, mine: null }) }));
-  const [score, top] = await Promise.all([cid ? readScore(cid) : null, leaders()]);
+  const [score, stand, results] = await Promise.all([cid ? readScore(cid) : null, standings(cid), recentResults(now)]);
   return withCookie(
     Response.json(
-      { ok: true, writable: writesAllowed(), cards, next: up.next, score, leaders: top, rules: CALLIT_RULES, asOf: now },
+      { ok: true, writable: writesAllowed(), cards, next: up.next, score, leaders: stand.top, me: stand.mine, results, rules: CALLIT_RULES, asOf: now },
       { headers: { "Cache-Control": "no-store" } },
     ),
     setCookie,

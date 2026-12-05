@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Deck from "@/components/swipe/Deck";
 import MeTab from "@/components/swipe/MeTab";
-import UnusualCard from "@/components/flow/UnusualCard";
+import BigBetsCard from "@/components/flow/BigBetsCard";
 import CongressCard from "@/components/flow/CongressCard";
 import OptionsIdeasCard from "@/components/OptionsIdeasCard";
 import FlowSummaryCard from "@/components/flow/FlowSummaryCard";
@@ -118,9 +118,9 @@ export default function SwipeHome() {
               <span className="swh-logo">august</span>
               <h1 className="swh-title">Flow</h1>
             </header>
+            <BigBetsCard />
             <FlowSummaryCard />
             <StrategyFinder symbol="SPY" editable />
-            <UnusualCard limit={20} />
             <OptionsIdeasCard limit={5} />
           </section>
         ) : null}

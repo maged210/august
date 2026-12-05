@@ -83,3 +83,114 @@ test("agoText", () => {
   assert.equal(agoText(NOW - 3 * 3600_000, NOW), "3h ago");
   assert.equal(agoText(NOW - 3 * 864e5, NOW), "3d ago");
 });
+
+// ── Call It results night ──────────────────────────────────────────────────
+import { parseShare, rankPlayers, recentOnly, shareQuery, toResult } from "../lib/callit";
+
+test("callit results: who won and how the crowd did", () => {
+  const big = toResult("AVGO:2026-12-10", { symbol: "AVGO", reportDay: "2026-12-10", movePct: 6.1 }, -8.3, { bigger: 30, smaller: 10 });
+  assert.equal(big.won, "bigger");
+  assert.equal(big.players, 40);
+  assert.equal(big.rightPct, 75);
+  const small = toResult("ADBE:2026-12-10", { symbol: "ADBE", reportDay: "2026-12-10", movePct: 7 }, 3.2, null);
+  assert.equal(small.won, "smaller");
+  assert.equal(small.rightPct, null);
+  // exactly the priced-in move is not bigger
+  assert.equal(toResult("X:2026-12-10", { symbol: "X", reportDay: "2026-12-10", movePct: 5 }, 5, null).won, "smaller");
+});
+
+test("callit results: newest first, old ones drop", () => {
+  const r = (sym: string, d: string) => toResult(`${sym}:${d}`, { symbol: sym, reportDay: d, movePct: 5 }, 6, null);
+  const out = recentOnly([r("OLD", "2026-10-01"), r("AAA", "2026-12-01"), r("BBB", "2026-12-04"), r("AAB", "2026-12-04")], NOW);
+  assert.deepEqual(out.map((x) => x.symbol), ["AAB", "BBB", "AAA"]);
+});
+
+test("callit top 10: ranks by right calls, ties share a rank, finds me", () => {
+  const s = (right: number, best: number, total: number) => ({ streak: 0, best, right, total });
+  const all = [
+    { pid: "a", s: s(5, 3, 6) },
+    { pid: "b", s: s(7, 4, 9) },
+    { pid: "c", s: s(5, 3, 6) },
+    { pid: "d", s: s(5, 3, 8) },
+    { pid: "z", s: s(0, 0, 4) },
+  ];
+  const { top, mine } = rankPlayers(all, "d", 3);
+  assert.deepEqual(top.map((x) => `${x.pid}${x.rank}`), ["b1", "a2", "c2"]);
+  assert.deepEqual(mine, { rank: 4, of: 4, s: s(5, 3, 8) });
+  assert.equal(rankPlayers(all, "z").mine, null);
+  assert.equal(rankPlayers(all, null).mine, null);
+});
+
+test("callit share link: round trip and refuses junk", () => {
+  const ask = { symbol: "AVGO", reportDay: "2026-12-10", session: "after the close" as const, movePct: 6.14, pick: "bigger" as const };
+  const q = Object.fromEntries(new URLSearchParams(shareQuery(ask)).entries());
+  assert.deepEqual(parseShare(q), { ...ask, movePct: 6.1 });
+  assert.equal(parseShare({ ...q, p: "maybe" }), null);
+  assert.equal(parseShare({ ...q, m: "900" }), null);
+  assert.equal(parseShare({ ...q, s: "<script>" }), null);
+  assert.equal(parseShare({ ...q, d: "2026-1-1" }), null);
+  assert.equal(parseShare({ ...q, x: "" })?.session, null);
+});
+
+// ── Big bets board ──────────────────────────────────────────────────────────
+import { betLine, betTilt, bigMoney, bigUniverse, isBigBet, rankBigBets } from "../lib/big-bets";
+import type { UnusualRow } from "../lib/unusual-options";
+
+const row = (over: Partial<UnusualRow> = {}): UnusualRow => ({
+  symbol: "NVDA",
+  right: "C",
+  strike: 150,
+  expiry: "2026-12-18",
+  dte: 13,
+  volume: 12_000,
+  oi: 3_000,
+  volOi: 4,
+  price: 3.5,
+  premium: 4_200_000,
+  moneyness: 0.08,
+  why: "",
+  ...over,
+});
+
+test("big bets: the filter keeps big, lopsided, not-same-day trades", () => {
+  assert.equal(isBigBet(row()), true);
+  assert.equal(isBigBet(row({ premium: 200_000 })), false, "under $250K");
+  assert.equal(isBigBet(row({ dte: 1 })), false, "expires within two days");
+  assert.equal(isBigBet(row({ premium: 400_000, volOi: 1.5 })), false, "not lopsided, not seven figures");
+  assert.equal(isBigBet(row({ premium: 400_000, volOi: null, oi: 0 })), true, "brand-new position");
+  assert.equal(isBigBet(row({ premium: 1_500_000, volOi: 1.2 })), true, "seven figures");
+  assert.equal(isBigBet(row({ premium: null })), false);
+});
+
+test("big bets: ranked by dollars, top 10, bars against the biggest", () => {
+  const reads = [
+    { symbol: "NVDA", ok: true as const, rows: [row(), row({ strike: 160, premium: 2_100_000 })], stamp: null, underlying: 139 },
+    { symbol: "TSLA", ok: true as const, rows: [row({ symbol: "TSLA", right: "P", premium: 8_400_000 }), row({ symbol: "TSLA", dte: 0, premium: 9e6 })], stamp: null, underlying: 300 },
+    { symbol: "XYZ", ok: false as const, reason: "down" },
+  ];
+  const out = rankBigBets(reads);
+  assert.deepEqual(out.map((r) => `${r.symbol}${r.right}${r.premium}`), ["TSLAP8400000", "NVDAC4200000", "NVDAC2100000"]);
+  assert.deepEqual(out.map((r) => r.bar), [100, 50, 25]);
+  assert.equal(rankBigBets(reads, 1).length, 1);
+  const tilt = betTilt(out);
+  assert.equal(tilt.calls, 6_300_000);
+  assert.equal(tilt.puts, 8_400_000);
+  assert.equal(tilt.lean, "mixed");
+  assert.equal(betTilt([]).lean, null);
+});
+
+test("big bets: plain sentence and money", () => {
+  assert.equal(betLine(row()), "About $4.2M of NVDA $150 calls expiring Dec 18, 8% above today's price. That's 4.0× the contracts already open.");
+  assert.match(betLine(row({ right: "P", oi: 0, volOi: null, moneyness: -0.004 })), /puts expiring Dec 18, right at today's price\. All new: none were open before today\.$/);
+  assert.match(betLine(row({ volOi: 1.1, moneyness: null })), /expiring Dec 18\. One of the biggest trades of the day\.$/);
+  assert.equal(bigMoney(850_000), "$850K");
+  assert.equal(bigMoney(12_400_000), "$12M");
+  assert.equal(bigMoney(1_250_000_000), "$1.3B");
+});
+
+test("big bets: universe is the core list then big stocks, no repeats", () => {
+  const u = bigUniverse();
+  assert.equal(u.length, 30);
+  assert.equal(u[0], "SPY");
+  assert.equal(new Set(u).size, u.length);
+});

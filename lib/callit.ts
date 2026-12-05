@@ -165,3 +165,80 @@ export function parseLocal(raw: string | null): LocalCalls {
   out.picks = Object.fromEntries(ids.map((id) => [id, out.picks[id]]));
   return out;
 }
+
+// ── REVIVAL P20 — results night: the board, the top 10, the share card ──────
+
+export type CallResult = {
+  id: string;
+  symbol: string;
+  reportDay: string;
+  movePct: number;
+  actualPct: number;
+  /** which side won */
+  won: CallPick;
+  /** players who picked, and the share of them who were right (whole %) */
+  players: number;
+  rightPct: number | null;
+};
+
+/** PURE. One graded card as a result row. */
+export function toResult(
+  id: string,
+  meta: { symbol: string; reportDay: string; movePct: number },
+  actualPct: number,
+  crowd: { bigger: number; smaller: number } | null,
+): CallResult {
+  const won: CallPick = Math.abs(actualPct) > meta.movePct ? "bigger" : "smaller";
+  const players = crowd ? crowd.bigger + crowd.smaller : 0;
+  const rightPct = players ? Math.round(((won === "bigger" ? crowd!.bigger : crowd!.smaller) / players) * 100) : null;
+  return { id, symbol: meta.symbol, reportDay: meta.reportDay, movePct: meta.movePct, actualPct, won, players, rightPct };
+}
+
+/** PURE. Results newest first, only the last `days` days of reports. */
+export function recentOnly(rows: CallResult[], now: number, days = 21, max = 6): CallResult[] {
+  const cut = etYmd(now - days * 864e5);
+  return rows
+    .filter((r) => r.reportDay >= cut)
+    .sort((a, b) => (a.reportDay < b.reportDay ? 1 : a.reportDay > b.reportDay ? -1 : a.symbol.localeCompare(b.symbol)))
+    .slice(0, max);
+}
+
+/** PURE. Players ranked by right calls, then best streak, then fewest tries.
+ *  Ties share a rank. Returns the top `max` and where `me` stands. */
+export function rankPlayers(
+  all: Array<{ pid: string; s: CallScore }>,
+  me: string | null,
+  max = 10,
+): { top: Array<{ pid: string; rank: number; s: CallScore }>; mine: { rank: number; of: number; s: CallScore } | null } {
+  const rows = all
+    .filter((x) => x.s.right > 0)
+    .sort((a, b) => b.s.right - a.s.right || b.s.best - a.s.best || a.s.total - b.s.total || a.pid.localeCompare(b.pid));
+  const ranked: Array<{ pid: string; rank: number; s: CallScore }> = [];
+  rows.forEach((x, i) => {
+    const prev = ranked[i - 1];
+    const tie = prev && prev.s.right === x.s.right && prev.s.best === x.s.best && prev.s.total === x.s.total;
+    ranked.push({ pid: x.pid, s: x.s, rank: tie ? prev.rank : i + 1 });
+  });
+  const found = me ? ranked.find((x) => x.pid === me) : undefined;
+  return { top: ranked.slice(0, max), mine: found ? { rank: found.rank, of: ranked.length, s: found.s } : null };
+}
+
+/** A shared call: what the card said and what the player picked. */
+export type ShareAsk = { symbol: string; reportDay: string; session: Session; movePct: number; pick: CallPick };
+
+const sessionCodeOf = (s: Session) => (s === "before the open" ? "open" : s === "after the close" ? "close" : "");
+
+/** PURE. The query string a share link carries. */
+export function shareQuery(p: ShareAsk): string {
+  return new URLSearchParams({ s: p.symbol, d: p.reportDay, x: sessionCodeOf(p.session), m: p.movePct.toFixed(1), p: p.pick }).toString();
+}
+
+/** PURE. A share link's query back into a call, or null when it's not one. */
+export function parseShare(q: { s?: string; d?: string; x?: string; m?: string; p?: string }): ShareAsk | null {
+  const id = parseCardId(`${String(q.s ?? "").toUpperCase()}:${q.d ?? ""}`);
+  const movePct = Number(q.m);
+  const pick = q.p === "bigger" || q.p === "smaller" ? q.p : null;
+  if (!id || !pick || !Number.isFinite(movePct) || movePct < 0.5 || movePct > 60) return null;
+  const session: Session = q.x === "open" ? "before the open" : q.x === "close" ? "after the close" : null;
+  return { symbol: id.symbol, reportDay: id.reportDay, session, movePct: Math.round(movePct * 10) / 10, pick };
+}

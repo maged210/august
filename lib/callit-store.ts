@@ -19,7 +19,11 @@ import {
   CALLIT_WINDOW_DAYS,
   EMPTY_SCORE,
   cardId,
+  rankPlayers,
+  recentOnly,
+  toResult,
   type CallCard,
+  type CallResult,
   type CallPick,
   type CallScore,
   type Session,
@@ -198,26 +202,61 @@ export async function markDone(id: string, actualPct: number): Promise<boolean> 
   return (await r.hsetnx(K_DONE, id, JSON.stringify({ actualPct }))) === 1;
 }
 
-/** Top players by right calls. Names come from the Pit; never an email. */
-export async function leaders(max = 5): Promise<Array<{ name: string; right: number; best: number }>> {
+/** The top players and where this player stands. Names come from the Pit;
+ *  never an email. REVIVAL P20: top 10 plus your own rank. */
+export async function standings(
+  me: string | null,
+  max = 10,
+): Promise<{ top: Array<{ name: string; rank: number; right: number; best: number; you: boolean }>; mine: { rank: number; of: number; right: number; total: number } | null }> {
   const r = getRedis();
-  if (!r) return [];
+  if (!r) return { top: [], mine: null };
   try {
     const all = (await r.hgetall<Record<string, unknown>>(K_SCORE)) ?? {};
     const rows = Object.entries(all)
       .map(([pid, raw]) => ({ pid, s: parse<CallScore>(raw) }))
-      .filter((x): x is { pid: string; s: CallScore } => !!x.s && x.s.right > 0)
-      .sort((a, b) => b.s.right - a.s.right || b.s.best - a.s.best)
-      .slice(0, max);
+      .filter((x): x is { pid: string; s: CallScore } => !!x.s);
+    const { top, mine } = rankPlayers(rows, me, max);
     const { getPlayer } = await import("./pit");
-    return Promise.all(
-      rows.map(async (x) => {
+    const named = await Promise.all(
+      top.map(async (x) => {
         const p = await getPlayer(x.pid).catch(() => null);
         const name = p?.name && p.name !== "PLAYER" ? p.name : "Anonymous";
-        return { name, right: x.s.right, best: x.s.best };
+        return { name, rank: x.rank, right: x.s.right, best: x.s.best, you: x.pid === me };
       }),
     );
+    return { top: named, mine: mine ? { rank: mine.rank, of: mine.of, right: mine.s.right, total: mine.s.total } : null };
   } catch {
+    return { top: [], mine: null };
+  }
+}
+
+/** Graded cards from the last three weeks, newest first, with how the crowd did. */
+export async function recentResults(now: number = Date.now(), max = 6): Promise<CallResult[]> {
+  const r = getRedis();
+  if (!r) return [];
+  try {
+    const [meta, done] = await Promise.all([r.hgetall<Record<string, unknown>>(K_META), r.hgetall<Record<string, unknown>>(K_DONE)]);
+    const graded = Object.entries(done ?? {})
+      .map(([id, raw]) => ({ id, d: parse<{ actualPct: number }>(raw), m: parse<CardMeta>((meta ?? {})[id]) }))
+      .filter((x): x is { id: string; d: { actualPct: number }; m: CardMeta } => !!x.d && !!x.m && Number.isFinite(x.d.actualPct));
+    const rows = await Promise.all(
+      graded.map(async (x) => {
+        const c = await r.hgetall<Record<string, unknown>>(K_CROWD(x.id)).catch(() => null);
+        const bigger = Number(c?.bigger ?? 0) || 0;
+        const smaller = Number(c?.smaller ?? 0) || 0;
+        return toResult(x.id, x.m, x.d.actualPct, bigger + smaller ? { bigger, smaller } : null);
+      }),
+    );
+    return recentOnly(rows, now, 21, max);
+  } catch (e) {
+    console.error("[callit] results:", e);
     return [];
   }
+}
+
+/** What August stored for a card when someone picked it, or null. */
+export async function storedMeta(id: string): Promise<CardMeta | null> {
+  const r = getRedis();
+  if (!r) return null;
+  return parse<CardMeta>(await r.hget(K_META, id).catch(() => null));
 }

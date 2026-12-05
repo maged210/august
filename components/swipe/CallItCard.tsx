@@ -13,7 +13,9 @@ import {
   gradeCall,
   nextScore,
   parseLocal,
+  shareQuery,
   type CallCard,
+  type CallResult,
   type CallPick,
   type CallScore,
   type LocalCalls,
@@ -24,7 +26,9 @@ type Body = {
   writable?: boolean;
   cards?: CallCard[];
   next?: { symbol: string; earningsAt: number } | null;
-  leaders?: Array<{ name: string; right: number; best: number }>;
+  leaders?: Array<{ name: string; rank: number; right: number; best: number; you: boolean }>;
+  me?: { rank: number; of: number; right: number; total: number } | null;
+  results?: CallResult[];
   error?: string;
 };
 
@@ -66,6 +70,7 @@ export default function CallItCard() {
   const [local, setLocal] = useState<LocalCalls | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
+  const [shared, setShared] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -137,12 +142,34 @@ export default function CallItCard() {
     }
   };
 
+  const share = async (id: string) => {
+    const p = local?.picks[id];
+    if (!p || p.right == null) return;
+    const url = `${window.location.origin}/callit/r?${shareQuery(p)}`;
+    const text = p.right
+      ? `I called ${p.symbol}'s earnings move on August: ${p.pick} than the ${p.movePct.toFixed(1)}% priced in.`
+      : `${p.symbol} fooled me on August. Can you call the next one?`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Call It on August", text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setShared("Link copied. Paste it anywhere.");
+    } catch {
+      /* closed the share sheet */
+    }
+  };
+
   const score: CallScore = local?.score ?? { streak: 0, best: 0, right: 0, total: 0 };
   const cards = body?.cards ?? [];
+  const results = body?.results ?? [];
+  const inBoard = new Set(results.map((r) => r.id));
   const graded = Object.entries(local?.picks ?? {})
-    .filter(([, p]) => p.right != null)
+    .filter(([id, p]) => p.right != null && !inBoard.has(id))
     .sort((a, c) => c[1].reportDay.localeCompare(a[1].reportDay))
     .slice(0, 3);
+  const pending = Object.values(local?.picks ?? {}).filter((p) => p.right == null).length;
 
   return (
     <section className="ci" id="callit" aria-label="Call It">
@@ -217,30 +244,84 @@ export default function CallItCard() {
         </ul>
       )}
 
-      {graded.length ? (
-        <ul className="ci-results">
-          {graded.map(([id, p]) => (
-            <li key={id} className={p.right ? "is-right" : "is-wrong"}>
-              <b aria-label={p.right ? "Right" : "Wrong"}>{p.right ? "✓" : "✕"}</b> {p.symbol} moved {Math.abs(p.actualPct ?? 0).toFixed(1)}% vs{" "}
-              {p.movePct.toFixed(1)}% priced in. You said {p.pick}.
-            </li>
-          ))}
-        </ul>
+      {results.length || graded.length ? (
+        <div className="ci-board">
+          <h3>Results</h3>
+          <ul className="ci-results">
+            {results.map((r) => {
+              const mine = local?.picks[r.id];
+              return (
+                <li key={r.id} className={mine?.right == null ? "is-neutral" : mine.right ? "is-right" : "is-wrong"}>
+                  <div className="ci-res-top">
+                    <b>{r.symbol}</b>
+                    <span className={`ci-won ci-won-${r.won}`}>{r.won === "bigger" ? "Bigger won" : "Smaller won"}</span>
+                  </div>
+                  <p>
+                    Moved {r.actualPct >= 0 ? "up" : "down"} {Math.abs(r.actualPct).toFixed(1)}% vs {r.movePct.toFixed(1)}% priced in.
+                    {r.rightPct != null ? ` ${r.rightPct}% of ${r.players} ${r.players === 1 ? "player" : "players"} got it right.` : ""}
+                  </p>
+                  {mine?.right != null ? (
+                    <p className="ci-res-you">
+                      You said {mine.pick}: {mine.right ? "you called it ✓" : "not this time ✕"}
+                      <button type="button" className="ci-share" onClick={() => void share(r.id)}>
+                        Share
+                      </button>
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+            {graded.map(([id, p]) => (
+              <li key={id} className={p.right ? "is-right" : "is-wrong"}>
+                <div className="ci-res-top">
+                  <b>{p.symbol}</b>
+                  <span className={`ci-won ci-won-${Math.abs(p.actualPct ?? 0) > p.movePct ? "bigger" : "smaller"}`}>
+                    {Math.abs(p.actualPct ?? 0) > p.movePct ? "Bigger won" : "Smaller won"}
+                  </span>
+                </div>
+                <p>
+                  Moved {(p.actualPct ?? 0) >= 0 ? "up" : "down"} {Math.abs(p.actualPct ?? 0).toFixed(1)}% vs {p.movePct.toFixed(1)}% priced in.
+                </p>
+                <p className="ci-res-you">
+                  You said {p.pick}: {p.right ? "you called it ✓" : "not this time ✕"}
+                  <button type="button" className="ci-share" onClick={() => void share(id)}>
+                    Share
+                  </button>
+                </p>
+              </li>
+            ))}
+          </ul>
+          {shared ? <p className="ci-note">{shared}</p> : null}
+        </div>
+      ) : body?.ok ? (
+        <p className="ci-wait">
+          {pending
+            ? `You have ${pending} ${pending === 1 ? "call" : "calls"} waiting. Results land the evening after each report, with an alert in the live app.`
+            : "Results land the evening after each report. Make a call above to get on the board."}
+        </p>
       ) : null}
 
-      {body?.leaders && body.leaders.length ? (
-        <div className="ci-leaders">
-          <h3>Top callers</h3>
+      <div className="ci-leaders">
+        <h3>Top 10 callers</h3>
+        {body?.leaders && body.leaders.length ? (
           <ol>
             {body.leaders.map((l, i) => (
-              <li key={i}>
-                <span>{l.name}</span>
+              <li key={i} className={l.you ? "is-you" : ""}>
+                <span className="ci-rank">{l.rank}</span>
+                <span className="ci-who">{l.you ? `${l.name} (you)` : l.name}</span>
                 <b>{l.right} right</b>
               </li>
             ))}
           </ol>
-        </div>
-      ) : null}
+        ) : (
+          <p className="ci-note-in">The board fills up as the first reports are graded.</p>
+        )}
+        {body?.me && !body.leaders?.some((l) => l.you) ? (
+          <p className="ci-me">
+            You&apos;re #{body.me.rank} of {body.me.of} with {body.me.right} right.
+          </p>
+        ) : null}
+      </div>
 
       <p className="ci-foot">
         {score.total ? `${score.right} of ${score.total} right · best streak ${score.best}. ` : ""}
