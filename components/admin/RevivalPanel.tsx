@@ -6,6 +6,7 @@
 // PATCH /api/admin/ideas/[id]. Nothing is applied in bulk or automatically.
 
 import { useState } from "react";
+import { FEEDBACK_FEATURES, FEEDBACK_PRICES, type FeedbackTally } from "@/lib/feedback";
 
 type HealthRow = { name: string; state: string; cause: string; ms: number };
 type AuditRow = { id: string; status: string; instrument: string; resolvedName: string; verdict: string; detail: string };
@@ -52,6 +53,7 @@ export default function RevivalPanel({ authHeaders }: { authHeaders: () => Recor
   const [stale, setStale] = useState<Load<{ rows: RetireRow[] }>>({ state: "idle" });
   const [ingest, setIngest] = useState<Load<{ channels: string[]; budget: number; writes: string; runs: IngestRunRow[] }>>({ state: "idle" });
   const [ai, setAi] = useState<Load<{ keySet: boolean; budget: number; writes: string; runs: AiRunRow[] }>>({ state: "idle" });
+  const [fb, setFb] = useState<Load<{ tally: FeedbackTally }>>({ state: "idle" });
   const [applied, setApplied] = useState<Record<string, "busy" | "done" | string>>({});
 
   function run<T>(url: string, set: (l: Load<T>) => void) {
@@ -235,6 +237,49 @@ export default function RevivalPanel({ authHeaders }: { authHeaders: () => Recor
               </table>
             )}
           </>
+        ) : null}
+      </div>
+      <div className="rev-block">
+        <div className="rev-row">
+          <strong>Tester answers</strong>
+          <button type="button" className="adm-btn" onClick={() => run("/api/feedback?tally=1", setFb)}>Show</button>
+        </div>
+        {status(fb)}
+        {fb.data ? (
+          fb.data.tally.answers === 0 ? (
+            <p className="adm-empty">No answers yet. The card sits on Today, under Time Machine.</p>
+          ) : (
+            <>
+              <p className="adm-hint">
+                {fb.data.tally.answers} answer(s) · {fb.data.tally.wouldPay} would pay something.
+              </p>
+              <table className="rev-table">
+                <tbody>
+                  {FEEDBACK_PRICES.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.label}</td>
+                      <td>{fb.data!.tally.prices[p.id]}</td>
+                    </tr>
+                  ))}
+                  {[...FEEDBACK_FEATURES]
+                    .sort((a, b) => fb.data!.tally.features[b.id] - fb.data!.tally.features[a.id])
+                    .map((f) => (
+                      <tr key={f.id}>
+                        <td>{f.label}</td>
+                        <td>{fb.data!.tally.features[f.id]}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              {fb.data.tally.notes.length ? (
+                <ul className="adm-hint">
+                  {fb.data.tally.notes.map((n) => (
+                    <li key={n.at}>{n.note}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          )
         ) : null}
       </div>
     </section>

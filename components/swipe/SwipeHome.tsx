@@ -26,6 +26,7 @@ import WelcomeSheet from "@/components/swipe/WelcomeSheet";
 import CallItCard from "@/components/swipe/CallItCard";
 import MyNewsCard from "@/components/swipe/MyNewsCard";
 import TimeMachineCard from "@/components/swipe/TimeMachineCard";
+import FeedbackCard from "@/components/swipe/FeedbackCard";
 import { registerServiceWorker, resyncPush } from "@/lib/push-client";
 import BriefSheet, { BRIEF_DAY_KEY } from "@/components/swipe/BriefSheet";
 import "@/app/swipe.css";
@@ -111,6 +112,7 @@ export default function SwipeHome() {
           <MyNewsCard />
           <CallItCard />
           <TimeMachineCard />
+          <FeedbackCard />
           <InstallCard />
         </section>
 
