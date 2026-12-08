@@ -116,3 +116,29 @@
   .mk-figs { grid-template-columns: repeat(2, 1fr); }
   .ea-head { grid-template-columns: 52px 1fr 96px; }
 }
+
+/* REVIVAL P24 — Insider buys (SEC) and Rates and the economy (FRED) */
+.ib-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ib-row { border: 1px solid var(--paper-hair); border-radius: 12px; padding: 10px; }
+.ib-main { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: center; text-decoration: none; color: var(--paper-ink); }
+.ib-sym { display: flex; flex-direction: column; min-width: 0; }
+.ib-sym b { font: 700 1rem var(--font-mono), ui-monospace, monospace; }
+.ib-sym i { font-style: normal; font-size: 0.72rem; color: var(--paper-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-val { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ib-val b { font: 700 0.95rem var(--font-mono), ui-monospace, monospace; color: var(--paper-up); }
+.ib-bar { width: 100%; height: 5px; border-radius: 3px; background: rgb(127 127 127 / 0.12); overflow: hidden; }
+.ib-bar span { display: block; height: 100%; background: var(--paper-up); border-radius: 3px; }
+.ib-line { margin: 6px 0 0; font-size: 0.8rem; line-height: 1.35; color: var(--paper-ink); }
+.ib-line a { color: var(--paper-accent); }
+.mc-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.mc-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--paper-hair); }
+.mc-row:last-child { border-bottom: 0; }
+.mc-name { display: flex; flex-direction: column; min-width: 0; }
+.mc-name b { font-size: 0.88rem; }
+.mc-name i { font-style: normal; font-size: 0.72rem; color: var(--paper-mute); }
+.mc-val { display: flex; flex-direction: column; align-items: flex-end; }
+.mc-val b { font: 700 0.98rem var(--font-mono), ui-monospace, monospace; }
+.mc-val i { font-style: normal; font-size: 0.68rem; color: var(--paper-mute); white-space: nowrap; }
+.mc-val i.up { color: var(--paper-up); }
+.mc-val i.down { color: var(--paper-down); }
+.td-meta a { color: var(--paper-accent); }

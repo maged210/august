@@ -18,6 +18,8 @@ import StrategyFinder from "@/components/StrategyFinder";
 import HeatMap from "@/components/markets/HeatMap";
 import EarningsCard from "@/components/markets/EarningsCard";
 import MagnetsCard from "@/components/markets/MagnetsCard";
+import InsiderBuysCard from "@/components/markets/InsiderBuysCard";
+import MacroCard from "@/components/markets/MacroCard";
 import Disclaimer from "@/components/Disclaimer";
 import TickerTape from "@/components/swipe/TickerTape";
 import BriefBar from "@/components/swipe/BriefBar";
@@ -54,11 +56,12 @@ const INSIDE: Record<Exclude<Tab, "today">, { what: string; parts: Part[] }> = {
     ],
   },
   markets: {
-    what: "How the market is doing: what's up and down today, who reports earnings soon, and where option bets are piled up.",
+    what: "How the market is doing: what's up and down today, who reports earnings soon, where option bets are piled up, and which company insiders are buying.",
     parts: [
       { id: "sec-heat", label: "Heat map" },
       { id: "sec-earnings", label: "Earnings ahead" },
       { id: "sec-magnets", label: "Price magnets" },
+      { id: "sec-insiders", label: "Insider buys" },
     ],
   },
   congress: { what: "Stock trades that members of Congress have reported, newest first.", parts: [] },
@@ -211,6 +214,10 @@ export default function SwipeHome() {
             <div id="sec-magnets" className="swh-sec">
               <MagnetsCard symbol="SPY" editable />
             </div>
+            <div id="sec-insiders" className="swh-sec">
+              <InsiderBuysCard />
+            </div>
+            <MacroCard />
           </section>
         ) : null}
 
