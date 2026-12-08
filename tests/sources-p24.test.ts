@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCurrentFeed, parseForm4, rankBuys, tidyName, INSIDER_MIN_USD } from "../lib/insiders";
+import { parseCurrentFeed, parseSearchIndex, parseForm4, rankBuys, tidyName, INSIDER_MIN_USD } from "../lib/insiders";
 import { MACRO_SERIES, parseObservations, readMacro } from "../lib/fred";
 
 const ENTRY = (acc: string, cik: string, role: string, form = "4") => `<entry>
@@ -86,4 +86,27 @@ test("P24: FRED is off and calls nothing until its key is set", async () => {
   assert.equal(r.ok, false);
   assert.equal(!r.ok && r.configured, false);
   if (had !== undefined) process.env.FRED_API_KEY = had;
+});
+
+test("P24b: SEC filing search index → Form 4s only, with the XML file and index link", () => {
+  const hit = (id: string, adsh: string, form = "4", ciks = ["0002150506", "0001935979"]) => ({ _id: id, _source: { ciks, form, adsh, file_date: "2026-12-08" } });
+  const body = {
+    hits: {
+      hits: [
+        hit("0002150506-26-000007:wk-form4_1796731102.xml", "0002150506-26-000007"),
+        hit("0002150506-26-000007:wk-form4_1796731102.xml", "0002150506-26-000007"),
+        hit("0001-26-000002:doc.htm", "0000000001-26-000002", "424B2"),
+        hit("0001753926-26-002351:form4.xml", "0001753926-26-002351"),
+        hit("bad:form4.xml", "not-an-accession"),
+      ],
+    },
+  };
+  const f = parseSearchIndex(body);
+  assert.equal(f.length, 2);
+  assert.equal(f[0].cik, "2150506");
+  assert.equal(f[0].file, "wk-form4_1796731102.xml");
+  assert.equal(f[0].link, "https://www.sec.gov/Archives/edgar/data/2150506/000215050626000007/0002150506-26-000007-index.htm");
+  assert.equal(f[0].filedAt, Date.parse("2026-12-08"));
+  assert.deepEqual(parseSearchIndex({}), []);
+  assert.deepEqual(parseSearchIndex(null), []);
 });

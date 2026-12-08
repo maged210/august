@@ -28,7 +28,7 @@ export type InsiderBuy = {
   link: string; // the filing's index page on sec.gov
 };
 
-export type FeedFiling = { acc: string; cik: string; form: string; filedAt: number; link: string };
+export type FeedFiling = { acc: string; cik: string; form: string; filedAt: number; link: string; file?: string };
 
 const decode = (s: string) =>
   s
@@ -57,6 +57,39 @@ export function parseCurrentFeed(xml: string): FeedFiling[] {
     seen.add(acc);
     const t = Date.parse(decode(e.match(/<updated>([\s\S]*?)<\/updated>/)?.[1] ?? ""));
     out.push({ acc, cik: parts[1], form, filedAt: Number.isFinite(t) ? t : 0, link: href });
+  }
+  return out;
+}
+
+/** PURE. EDGAR full-text search index (JSON, filtered to form 4) → one entry
+ *  per filing, with the path of its XML document. This is the same index
+ *  sec.gov's own filing search uses; unlike the "latest filings" feed it holds
+ *  Form 4s only (that feed's type filter also matches 424B2 and other forms). */
+export function parseSearchIndex(body: unknown): FeedFiling[] {
+  const hits = (body as { hits?: { hits?: Array<{ _id?: string; _source?: Record<string, unknown> }> } })?.hits?.hits;
+  if (!Array.isArray(hits)) return [];
+  const out: FeedFiling[] = [];
+  const seen = new Set<string>();
+  for (const h of hits) {
+    const src = h?._source ?? {};
+    const form = String(src.form ?? src.file_type ?? "").toUpperCase();
+    if (form !== "4") continue;
+    const acc = String(src.adsh ?? "");
+    if (!/^\d{10}-\d{2}-\d{6}$/.test(acc) || seen.has(acc)) continue;
+    const ciks = Array.isArray(src.ciks) ? (src.ciks as unknown[]).map((c) => String(c).replace(/^0+/, "")) : [];
+    const cik = ciks.find((c) => /^\d{1,10}$/.test(c));
+    const file = String(h?._id ?? "").split(":")[1] ?? "";
+    if (!cik || !/^[\w.-]+\.xml$/i.test(file)) continue;
+    seen.add(acc);
+    const t = Date.parse(String(src.file_date ?? ""));
+    out.push({
+      acc,
+      cik,
+      form,
+      filedAt: Number.isFinite(t) ? t : 0,
+      link: `https://www.sec.gov/Archives/edgar/data/${cik}/${acc.replace(/-/g, "")}/${acc}-index.htm`,
+      file,
+    });
   }
   return out;
 }
@@ -152,10 +185,16 @@ export function rankBuys(buys: InsiderBuy[], max = 12): InsiderBuy[] {
 // ---------------------------------------------------------------- network
 
 const TIMEOUT_MS = 5_000;
-const FEED_PAGES = [0, 100];
-const MAX_FILINGS = 80;
+const SEARCH_PAGES = [0, 100];
+const FEED_PAGES = [0, 100, 200];
+const MAX_FILINGS = 60;
 const CONCURRENCY = 3;
 const HOLD_MS = 30 * 60_000;
+
+/** YYYY-MM-DD in New York, `back` days before `now`. */
+function nyDay(now: number, back: number): string {
+  return new Date(now - back * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+}
 
 let held: { at: number; buys: InsiderBuy[]; scanned: number } | null = null;
 
@@ -172,18 +211,37 @@ export type InsiderRead = { ok: true; buys: InsiderBuy[]; scanned: number; asOf:
 
 export async function readInsiderBuys(): Promise<InsiderRead> {
   if (held && Date.now() - held.at < HOLD_MS) return { ok: true, buys: held.buys, scanned: held.scanned, asOf: held.at };
-  const pages = await Promise.all(
-    FEED_PAGES.map((start) =>
-      get(`https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=4&owner=include&start=${start}&count=100&output=atom`, "application/atom+xml"),
+  // 1) SEC's filing search: Form 4s only, newest days first (4 days covers a weekend).
+  const now = Date.now();
+  const search = await Promise.all(
+    SEARCH_PAGES.map((from) =>
+      get(`https://efts.sec.gov/LATEST/search-index?forms=4&dateRange=custom&startdt=${nyDay(now, 4)}&enddt=${nyDay(now, 0)}&from=${from}`, "application/json"),
     ),
   );
-  if (pages.every((p) => !p)) {
+  let found: FeedFiling[] = search.flatMap((p) => {
+    if (!p) return [];
+    try {
+      return parseSearchIndex(JSON.parse(p));
+    } catch {
+      return [];
+    }
+  });
+  // 2) Fallback: the "latest filings" feed.
+  if (!found.length) {
+    const pages = await Promise.all(
+      FEED_PAGES.map((start) =>
+        get(`https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=4&owner=include&start=${start}&count=100&output=atom`, "application/atom+xml"),
+      ),
+    );
+    found = pages.flatMap((p) => (p ? parseCurrentFeed(p) : []));
+  }
+  if (!found.length) {
     return held ? { ok: true, buys: held.buys, scanned: held.scanned, asOf: held.at } : { ok: false, reason: "SEC EDGAR didn't answer" };
   }
   const seen = new Set<string>();
-  const filings = pages
-    .flatMap((p) => (p ? parseCurrentFeed(p) : []))
+  const filings = found
     .filter((f) => (seen.has(f.acc) ? false : (seen.add(f.acc), true)))
+    .sort((a, b) => b.filedAt - a.filedAt)
     .slice(0, MAX_FILINGS);
 
   const buys: InsiderBuy[] = [];
@@ -192,7 +250,8 @@ export async function readInsiderBuys(): Promise<InsiderRead> {
   const worker = async () => {
     while (next < filings.length) {
       const f = filings[next++];
-      const txt = await get(`https://www.sec.gov/Archives/edgar/data/${f.cik}/${f.acc.replace(/-/g, "")}/${f.acc}.txt`, "text/plain");
+      const base = `https://www.sec.gov/Archives/edgar/data/${f.cik}/${f.acc.replace(/-/g, "")}`;
+      const txt = await get(f.file ? `${base}/${f.file}` : `${base}/${f.acc}.txt`, f.file ? "application/xml" : "text/plain");
       if (txt) {
         scanned += 1;
         const b = parseForm4(txt, f);
