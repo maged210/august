@@ -110,3 +110,9 @@ test("P24b: SEC filing search index → Form 4s only, with the XML file and inde
   assert.deepEqual(parseSearchIndex({}), []);
   assert.deepEqual(parseSearchIndex(null), []);
 });
+
+test("P24c: FRED key is tidied before use", async () => {
+  const { fredKey } = await import("../lib/fred");
+  assert.equal(fredKey(' "ABCdef0123456789ABCDEF0123456789" \n'), "abcdef0123456789abcdef0123456789");
+  assert.equal(fredKey(undefined), "");
+});

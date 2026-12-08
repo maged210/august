@@ -33,8 +33,14 @@ export function parseObservations(body: unknown, s: MacroSeries): MacroRow | nul
   return { id: s.id, label: s.label, what: s.what, value: r2(vals[0].v), prior: vals[1] ? r2(vals[1].v) : null, date: vals[0].date, suffix: s.suffix, source: s.source };
 }
 
+/** The key as FRED wants it: 32 lower-case letters and digits. Tolerates a key
+ *  pasted with quotes, spaces or capitals. */
+export function fredKey(raw = process.env.FRED_API_KEY): string {
+  return String(raw ?? "").replace(/["'\s]/g, "").toLowerCase();
+}
+
 export function fredConfigured(): boolean {
-  return Boolean(process.env.FRED_API_KEY?.trim());
+  return Boolean(fredKey());
 }
 
 const HOLD_MS = 60 * 60_000;
@@ -43,7 +49,7 @@ let held: { at: number; rows: MacroRow[] } | null = null;
 export type MacroRead = { ok: true; rows: MacroRow[]; asOf: number } | { ok: false; configured: boolean; reason: string };
 
 export async function readMacro(): Promise<MacroRead> {
-  const key = process.env.FRED_API_KEY?.trim();
+  const key = fredKey();
   if (!key) return { ok: false, configured: false, reason: "the FRED key isn't set yet" };
   if (held && Date.now() - held.at < HOLD_MS) return { ok: true, rows: held.rows, asOf: held.at };
   let why = "";
