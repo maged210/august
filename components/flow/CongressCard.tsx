@@ -24,6 +24,7 @@ export default function CongressCard({ limit = 6 }: { limit?: number }) {
         </h2>
         {read.state === "ok" ? <span className="cg-src">House filings</span> : null}
       </div>
+      <p className="td-what">Stock trades that members of the House reported, newest first. They have up to 45 days to report.</p>
       <p className="td-meta cg-lede">Members of Congress must report their stock trades within 45 days. Tap a filing to see what they bought and sold.</p>
 
       {read.state === "pending" ? <p className="td-meta">Loading…</p> : null}

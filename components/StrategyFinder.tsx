@@ -16,6 +16,7 @@ import TierTag from "@/components/flow/TierTag";
 import { etDate, fmtDollars, NOT_A_RECOMMENDATION, type OptionChain } from "@/lib/options-ideas";
 import { POP_FORMULA } from "@/lib/payoff";
 import { addPaper, loadPaper, onPaperChange } from "@/lib/paper";
+import { useAutoRefresh } from "@/lib/auto-refresh";
 import {
   FINDER_RULES,
   bigMoveTarget,
@@ -77,20 +78,41 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
   wantRef.current = wantOutlook;
   const wantByRef = useRef<string | null>(null);
 
+  // REVIVAL P23: the chain re-reads itself (lib/auto-refresh) without
+  // touching the outlook, target or date someone already picked
+  const [rev, setRev] = useState(0);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const loadedSym = useRef<string | null>(null);
+  const refreshing = useRef(false);
+  useAutoRefresh(() => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    setRev((r) => r + 1);
+  }, loadedAt);
+
   useEffect(() => {
     let alive = true;
-    setLoad({ state: "pending" });
+    const quiet = loadedSym.current === symbol;
+    if (!quiet) setLoad({ state: "pending" });
     fetch(`/api/intel/chain?symbol=${encodeURIComponent(symbol)}`, { cache: "no-store", signal: AbortSignal.timeout(20_000) })
       .then(async (res) => {
         const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
         if (!alive) return;
+        refreshing.current = false;
         if (!res.ok || !body || body.ok !== true || !body.chain) {
-          setLoad({ state: "down", reason: typeof body?.error === "string" ? body.error : "the options chain didn't answer" });
+          // a quiet re-read that fails keeps the chain already on screen
+          if (!quiet) setLoad({ state: "down", reason: typeof body?.error === "string" ? body.error : "the options chain didn't answer" });
           return;
         }
         const chain = body.chain as OptionChain;
         setLoad({ state: "ok", chain, src: typeof body.sourceShort === "string" ? body.sourceShort : "delayed" });
+        setLoadedAt(Date.now());
         const all = expiriesOf(chain, etDate(Date.now()));
+        if (quiet) {
+          setExpiry((cur) => (cur && all.some((e) => e.expiry === cur) ? cur : (defaultExpiry(all)?.expiry ?? null)));
+          return;
+        }
+        loadedSym.current = symbol;
         const by = wantByRef.current;
         const ex = (by ? all.find((e) => e.expiry >= by) : undefined) ?? defaultExpiry(all);
         setExpiry(ex?.expiry ?? null);
@@ -99,11 +121,16 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
         if (chain.underlying) setTarget(String(big ?? defaultTarget(chain.underlying, o)));
         setOutlook(o);
       })
-      .catch(() => alive && setLoad({ state: "down", reason: "the options chain didn't answer in time" }));
+      .catch(() => {
+        if (!alive) return;
+        refreshing.current = false;
+        if (!quiet) setLoad({ state: "down", reason: "the options chain didn't answer in time" });
+      });
     return () => {
       alive = false;
+      refreshing.current = false;
     };
-  }, [symbol]);
+  }, [symbol, rev]);
 
   const chain = load.state === "ok" ? load.chain : null;
   const price = chain?.underlying ?? null;
@@ -131,10 +158,10 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
   const move = price && t > 0 ? ((t - price) / price) * 100 : null;
 
   return (
-    <section className="td-card sf" aria-label="Find a trade">
+    <section className="td-card sf" aria-label="Build an options trade">
       <div className="td-head">
         <h2 className="td-label">
-          Find a trade <TierTag tier="free" />
+          Build an options trade <TierTag tier="free" />
         </h2>
         {load.state === "ok" ? (
           <span className="td-chips">
@@ -144,6 +171,16 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
         ) : null}
       </div>
 
+      <p className="sf-what">
+        Answer {editable ? 4 : 3} quick questions{editable ? " about a stock" : ""}. You get up to 3 ready-made options trades, each with what it costs, the most you could lose and
+        a chart of how it pays.
+      </p>
+
+      {editable ? (
+        <p className="sf-step">
+          <b>1</b> Pick a stock
+        </p>
+      ) : null}
       <div className="sf-sym">
         {editable ? (
           <form
@@ -176,7 +213,9 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
 
       {chain && price ? (
         <>
-          <p className="sf-q">Where do you think {symbol} is going?</p>
+          <p className="sf-step">
+            <b>{editable ? 2 : 1}</b> Where do you think {symbol} is going?
+          </p>
           <div className="sf-outlooks" role="radiogroup" aria-label="Your outlook">
             {OUTLOOKS.map((o) => (
               <button
@@ -195,6 +234,9 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
             ))}
           </div>
 
+          <p className="sf-step">
+            <b>{editable ? 3 : 2}</b> How far, and by when?
+          </p>
           <label className="sf-row">
             <span>{outlook === "either" ? "Move to about" : "Target price"}</span>
             <span className="sf-input">
@@ -219,12 +261,20 @@ export default function StrategyFinder({ symbol: initial = "SPY", editable = fal
             ))}
           </div>
 
+          <p className="sf-step">
+            <b>{editable ? 4 : 3}</b> Bigger payoff or better odds?
+          </p>
           <label className="sf-tilt">
             <span>Bigger payoff</span>
             <input type="range" min={0} max={1} step={0.25} value={tilt} onChange={(e) => setTilt(Number(e.target.value))} aria-label="Bigger payoff or better odds" />
             <span>Better odds</span>
           </label>
 
+          <p className="sf-results">
+            {ideas.length
+              ? `${ideas.length === 1 ? "1 trade fits" : `${ideas.length} trades fit`} your view on ${symbol}`
+              : "No trades fit yet"}
+          </p>
           {ideas.length === 0 ? (
             <p className="td-meta">
               No defined-risk trade makes money at that target by {ex ? day(ex.expiry) : "that date"}. Try a further target or a later date.

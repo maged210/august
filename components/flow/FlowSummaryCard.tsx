@@ -60,6 +60,7 @@ export default function FlowSummaryCard() {
           </span>
         ) : null}
       </div>
+      <p className="td-what">Which stocks drew mostly call money today (bets on a rise) and which drew mostly put money (bets on a drop). Tap a name for more.</p>
 
       {read.state === "pending" ? <p className="td-meta">Loading…</p> : null}
       {read.state === "unavailable" ? <p className="td-meta">Unavailable: {read.reason}</p> : null}

@@ -2,7 +2,7 @@
 
 // REVIVAL P10 — THE SWIPE HOME (look A). Four tabs at the bottom, nothing on
 // top but the name: Today is the deck (one trade per card), Flow is the
-// unusual options feed and the options slips, Congress is the trade reports,
+// unusual options feed and the options slips (labelled Options since P23), Congress is the trade reports,
 // Markets is the heat map, earnings ahead and price magnets,
 // Me holds search, paper trades, follows, saved cards, the theme and the way to the classic
 // desk. Few words by design; every number keeps its source tag.
@@ -34,11 +34,73 @@ import "@/app/swipe.css";
 type Tab = "today" | "flow" | "markets" | "congress" | "me";
 const TABS: { id: Tab; label: string; d: string }[] = [
   { id: "today", label: "Today", d: "M5 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5zM19 7v12" },
-  { id: "flow", label: "Flow", d: "M4 16l5-5 4 4 7-8M15 7h5v5" },
+  { id: "flow", label: "Options", d: "M4 16l5-5 4 4 7-8M15 7h5v5" },
   { id: "markets", label: "Markets", d: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z" },
   { id: "congress", label: "Congress", d: "M3 20h18M5 20V10M9.5 20V10M14.5 20V10M19 20V10M3 10l9-6 9 6z" },
   { id: "me", label: "Me", d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];
+
+// REVIVAL P23 — every tab says in one plain line what's inside, and lists its
+// sections as chips that jump straight to each one.
+type Part = { id: string; label: string };
+const INSIDE: Record<Exclude<Tab, "today">, { what: string; parts: Part[] }> = {
+  flow: {
+    what: "Where the big options money is going today, and a step-by-step builder for your own options trade. Updates by itself.",
+    parts: [
+      { id: "sec-bigbets", label: "Big bets" },
+      { id: "sec-lean", label: "Bulls vs bears" },
+      { id: "sec-builder", label: "Trade builder" },
+      { id: "sec-slips", label: "Ready-made trades" },
+    ],
+  },
+  markets: {
+    what: "How the market is doing: what's up and down today, who reports earnings soon, and where option bets are piled up.",
+    parts: [
+      { id: "sec-heat", label: "Heat map" },
+      { id: "sec-earnings", label: "Earnings ahead" },
+      { id: "sec-magnets", label: "Price magnets" },
+    ],
+  },
+  congress: { what: "Stock trades that members of Congress have reported, newest first.", parts: [] },
+  me: { what: "Your own space: search a ticker, your watchlist, alerts, practice trades and saved cards.", parts: [] },
+};
+const TODAY_PARTS: Part[] = [
+  { id: "sec-news", label: "My news" },
+  { id: "callit", label: "Call It game" },
+  { id: "timemachine", label: "Time Machine" },
+  { id: "feedback", label: "Feedback" },
+];
+
+function Jumps({ parts, lead }: { parts: Part[]; lead?: string }) {
+  if (!parts.length) return null;
+  return (
+    <nav className="swh-jumps" aria-label="On this page">
+      {lead ? <span className="swh-jumps-lead">{lead}</span> : null}
+      {parts.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          onClick={() => document.getElementById(p.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        >
+          {p.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function PaneHead({ title, tab }: { title: string; tab: Exclude<Tab, "today"> }) {
+  return (
+    <>
+      <header className="swh-head">
+        <span className="swh-logo">august</span>
+        <h1 className="swh-title">{title}</h1>
+      </header>
+      <p className="swh-what">{INSIDE[tab].what}</p>
+      <Jumps parts={INSIDE[tab].parts} />
+    </>
+  );
+}
 
 function tabFromHash(): Tab {
   if (typeof window === "undefined") return "today";
@@ -109,7 +171,10 @@ export default function SwipeHome() {
         <section className={`swh-pane${tab === "today" ? "" : " swh-off"}`} aria-label="Today's trades">
           <BriefBar onOpen={openBrief} fresh={fresh} />
           <Deck onFlow={() => go("flow")} />
-          <MyNewsCard />
+          <Jumps parts={TODAY_PARTS} lead="Also on Today:" />
+          <div id="sec-news" className="swh-sec">
+            <MyNewsCard />
+          </div>
           <CallItCard />
           <TimeMachineCard />
           <FeedbackCard />
@@ -117,46 +182,48 @@ export default function SwipeHome() {
         </section>
 
         {seen.flow ? (
-          <section className={`swh-pane swh-scroll${tab === "flow" ? "" : " swh-off"}`} aria-label="Options flow">
-            <header className="swh-head">
-              <span className="swh-logo">august</span>
-              <h1 className="swh-title">Flow</h1>
-            </header>
-            <BigBetsCard />
-            <FlowSummaryCard />
-            <StrategyFinder symbol="SPY" editable />
-            <OptionsIdeasCard limit={5} />
+          <section className={`swh-pane swh-scroll${tab === "flow" ? "" : " swh-off"}`} aria-label="Options">
+            <PaneHead title="Options" tab="flow" />
+            <div id="sec-bigbets" className="swh-sec">
+              <BigBetsCard />
+            </div>
+            <div id="sec-lean" className="swh-sec">
+              <FlowSummaryCard />
+            </div>
+            <div id="sec-builder" className="swh-sec">
+              <StrategyFinder symbol="SPY" editable />
+            </div>
+            <div id="sec-slips" className="swh-sec">
+              <OptionsIdeasCard limit={5} />
+            </div>
           </section>
         ) : null}
 
         {seen.markets ? (
           <section className={`swh-pane swh-scroll${tab === "markets" ? "" : " swh-off"}`} aria-label="Markets">
-            <header className="swh-head">
-              <span className="swh-logo">august</span>
-              <h1 className="swh-title">Markets</h1>
-            </header>
-            <HeatMap />
-            <EarningsCard />
-            <MagnetsCard symbol="SPY" editable />
+            <PaneHead title="Markets" tab="markets" />
+            <div id="sec-heat" className="swh-sec">
+              <HeatMap />
+            </div>
+            <div id="sec-earnings" className="swh-sec">
+              <EarningsCard />
+            </div>
+            <div id="sec-magnets" className="swh-sec">
+              <MagnetsCard symbol="SPY" editable />
+            </div>
           </section>
         ) : null}
 
         {seen.congress ? (
           <section className={`swh-pane swh-scroll${tab === "congress" ? "" : " swh-off"}`} aria-label="Congress trades">
-            <header className="swh-head">
-              <span className="swh-logo">august</span>
-              <h1 className="swh-title">Congress</h1>
-            </header>
+            <PaneHead title="Congress" tab="congress" />
             <CongressCard limit={40} />
           </section>
         ) : null}
 
         {seen.me ? (
           <section className={`swh-pane swh-scroll${tab === "me" ? "" : " swh-off"}`} aria-label="Me">
-            <header className="swh-head">
-              <span className="swh-logo">august</span>
-              <h1 className="swh-title">Me</h1>
-            </header>
+            <PaneHead title="Me" tab="me" />
             <MeTab active={tab === "me"} />
             <Disclaimer />
           </section>

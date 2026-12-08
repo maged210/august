@@ -46,7 +46,7 @@ export async function GET(req: Request): Promise<Response> {
   // setup carries a full entry, target and stop, so it can become a spread
   // even on a day no stated call does
   const [ideas, setups] = await Promise.all([readLiveIdeas(), readSetups()]);
-  const book = mergeBooks(ideas, setups.state === "ok" ? setups.rows.map(setupAsIdea) : []);
+  const book = mergeBooks(ideas, setups.state === "ok" ? setups.rows.slice(0, 8).map(setupAsIdea) : []);
   const { read, skipped } = await buildOptionsIdeas(book, getOptionChain);
   const { body, status } = wireBody(read, "rows", {
     asOf: new Date().toISOString(),

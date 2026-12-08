@@ -82,7 +82,7 @@ export default function PaperTrades({ active = true }: { active?: boolean }) {
         <div className="pt-empty">
           <p>Practice a trade without risking a dollar.</p>
           <p className="td-meta">
-            Open <b>Find a trade</b> on the Flow tab or any ticker, then tap <b>Track</b> on a trade. It shows up here with its profit or loss as prices
+            Open <b>Build an options trade</b> on the Options tab or any ticker, then tap <b>Track</b> on a trade. It shows up here with its profit or loss as prices
             move.
           </p>
         </div>

@@ -79,6 +79,7 @@ export default function MagnetsCard({ symbol: initial = "SPY", editable = false 
           </span>
         ) : null}
       </div>
+      <p className="td-what">Where a stock&apos;s option bets are piled up. Prices with lots of contracts can act like magnets near expiry.</p>
 
       <div className="sf-sym">
         {editable ? (

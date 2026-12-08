@@ -8,14 +8,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BigBet, BigBetsBody } from "@/lib/big-bets";
 import { sessionPhrase } from "@/lib/brief";
+import { refreshLine, useAutoRefresh } from "@/lib/auto-refresh";
 
 const money = (n: number) =>
   n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : `$${Math.round(n / 1e3)}K`;
 const count = (n: number) => n.toLocaleString("en-US");
-
-function timeText(at: number): string {
-  return new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-}
 
 export default function BigBetsCard() {
   const [body, setBody] = useState<BigBetsBody | null>(null);
@@ -28,7 +25,9 @@ export default function BigBetsCard() {
     setFailed(false);
     try {
       const r = await fetch("/api/bigbets", { cache: "no-store" });
-      setBody((await r.json()) as BigBetsBody);
+      const next = (await r.json()) as BigBetsBody;
+      // a failed refresh keeps the last good board on screen
+      setBody((prev) => (next.ok || !prev || !prev.ok ? next : prev));
     } catch {
       setFailed(true);
     }
@@ -37,6 +36,9 @@ export default function BigBetsCard() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // REVIVAL P23: no reload tap; the board refreshes itself (lib/auto-refresh)
+  useAutoRefresh(load, body && body.ok ? body.asOf : null);
 
   const rows: BigBet[] = body && body.ok ? body.rows.filter((r) => side === "all" || r.right === side) : [];
   const tilt = body && body.ok ? body.tilt : null;
@@ -50,17 +52,17 @@ export default function BigBetsCard() {
           <h2 className="bgb-title">Big bets</h2>
           <p className="bgb-sub">The biggest unusual options trades {sessionPhrase(Date.now())} across {body && body.ok ? body.screened : 30} big names.</p>
         </div>
-        {body ? (
-          <button type="button" className="bgb-refresh" onClick={() => void load()} aria-label="Check again">
-            ↻
-          </button>
-        ) : null}
       </header>
 
       {body === null && !failed ? (
         <p className="bgb-note">Scanning the options market. This takes a few seconds.</p>
-      ) : failed || !body ? (
-        <p className="bgb-note">Couldn&apos;t load the board just now. Tap ↻ to try again.</p>
+      ) : !body ? (
+        <p className="bgb-note">
+          Couldn&apos;t load the board just now. It tries again by itself.{" "}
+          <button type="button" className="bgb-rules-btn" onClick={() => void load()}>
+            Try now
+          </button>
+        </p>
       ) : !body.ok ? (
         <p className="bgb-note">Unavailable: {body.error}.</p>
       ) : (
@@ -145,7 +147,7 @@ export default function BigBetsCard() {
 
           {body.skipped.length ? <p className="bgb-foot">Couldn&apos;t read: {body.skipped.map((s) => s.symbol).join(", ")}</p> : null}
           <p className="bgb-foot">
-            Checked {timeText(body.asOf)} New York time. Delayed data. A big trade can be a buy or a sell, so it isn&apos;t a sure sign of direction.{" "}
+            {refreshLine(body.asOf, Date.now())}{failed ? " The last try didn't answer, so this is the board from before." : ""} Delayed data. A big trade can be a buy or a sell, so it isn&apos;t a sure sign of direction.{" "}
             <button type="button" className="bgb-rules-btn" onClick={() => setRules((v) => !v)}>
               {rules ? "Hide the rules" : "How it's picked"}
             </button>

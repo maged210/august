@@ -100,6 +100,7 @@ export default function OptionsIdeasCard({
           <DataTag kind="unavail" title={read.reason} />
         ) : null}
       </div>
+      <p className="td-what">A ready-made options trade for each of today&apos;s trade ideas, with what it costs and the most you could lose.</p>
 
       {read.state === "pending" ? (
         <p className="td-meta">Loading…</p>

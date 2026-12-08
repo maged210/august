@@ -92,8 +92,22 @@ export default function Deck({ onFlow }: { onFlow: () => void }) {
       });
     pull();
     readFollows().then((f) => live && f && setWritable(f.writable));
+    // REVIVAL P23: the deck is new each New York morning; an app left open
+    // overnight picks up the new cards when it comes back on screen
+    const dayOf = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    let day = dayOf();
+    const onShow = () => {
+      if (document.hidden || dayOf() === day) return;
+      day = dayOf();
+      setAt(0);
+      pull();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
     return () => {
       live = false;
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("focus", onShow);
     };
   }, []);
 
@@ -264,6 +278,7 @@ export default function Deck({ onFlow }: { onFlow: () => void }) {
                 ? "You're through today's trades"
                 : "No open trades right now"}
             </p>
+            <p className="dk-empty-small">New cards come in every morning.</p>
             <div className="dk-empty-row">
               {cards.length ? (
                 <button

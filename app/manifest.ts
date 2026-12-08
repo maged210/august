@@ -36,7 +36,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Today's brief", short_name: "Brief", url: "/#brief" },
       { name: "Markets", url: "/#markets" },
-      { name: "Options flow", short_name: "Flow", url: "/#flow" },
+      { name: "Options", short_name: "Options", url: "/#flow" },
     ],
   };
 }

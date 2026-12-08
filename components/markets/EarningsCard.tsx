@@ -51,6 +51,7 @@ export default function EarningsCard() {
           </span>
         ) : null}
       </div>
+      <p className="td-what">Big companies reporting results in the next three weeks, and how big a move the options market expects.</p>
 
       {read.state === "pending" ? <p className="td-meta">Loading the calendar…</p> : null}
       {read.state === "unavailable" ? <p className="td-meta">Unavailable: {read.reason}</p> : null}

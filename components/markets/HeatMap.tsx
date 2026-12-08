@@ -81,6 +81,7 @@ export default function HeatMap() {
           </span>
         ) : null}
       </div>
+      <p className="td-what">How the biggest stocks and sectors are moving today. Green is up, red is down, bigger boxes are bigger companies.</p>
 
       {read.state === "pending" ? <p className="td-meta">Loading the market…</p> : null}
       {read.state === "unavailable" ? <p className="td-meta">Unavailable: {read.reason}</p> : null}

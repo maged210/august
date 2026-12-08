@@ -12,7 +12,7 @@ import { glanceOf, type Glance } from "./idea-glance";
 import { fmtLevel } from "./idea-card";
 import type { Setup } from "./setups";
 
-export const DECK_MAX = 12;
+export const DECK_MAX = 15;
 /** a saved call older than this is not "today's" trade (REVIVAL P11) */
 export const FRESH_DAYS = 14;
 const DAY_MS = 86_400_000;
@@ -97,9 +97,13 @@ export function setupCard(s: Setup): DeckCard {
     stop: s.stop,
     line: s.sample
       ? "Made-up sample idea to show the layout. Not a real call."
-      : s.side === "long"
-        ? `${s.distPct.toFixed(1)}% under its 20-day high. Acts on a move above ${fmtLevel(s.entry)}.`
-        : `${s.distPct.toFixed(1)}% over its 20-day low. Acts on a move below ${fmtLevel(s.entry)}.`,
+      : s.kind === "pullback"
+        ? s.side === "long"
+          ? `Uptrend, pulled back to its 20-day average. Acts on a move above ${fmtLevel(s.entry)}.`
+          : `Downtrend, bounced to its 20-day average. Acts on a move below ${fmtLevel(s.entry)}.`
+        : s.side === "long"
+          ? `${s.distPct.toFixed(1)}% under its 20-day high. Acts on a move above ${fmtLevel(s.entry)}.`
+          : `${s.distPct.toFixed(1)}% over its 20-day low. Acts on a move below ${fmtLevel(s.entry)}.`,
   };
   return { id: s.id, kind: s.sample ? "sample" : "screen", glance, rr: rewardRisk(glance), createdAt: s.asOf * 1000, href: `/t/${encodeURIComponent(s.sym)}` };
 }

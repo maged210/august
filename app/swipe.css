@@ -604,3 +604,13 @@ body:has(.swh) .tone-toggle { display: none; }
 .fb-thanks-big { margin: 0; font-size: 1.05rem; font-weight: 800; color: #6d28d9; }
 .fb-thanks-line { margin: 0; font-size: 0.9rem; }
 .fb-edit { justify-self: start; border: 0; background: none; color: #6d28d9; font: 700 0.88rem var(--font-sans), sans-serif; padding: 4px 0 0; cursor: pointer; }
+
+/* REVIVAL P23 — what's inside each tab, and chips that jump to each section */
+.swh-what { margin: 2px 2px 8px; font-size: 0.86rem; line-height: 1.4; color: var(--paper-mute); }
+.swh-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 2px 12px; }
+.swh-jumps-lead { font-size: 0.8rem; color: var(--paper-mute); margin-right: 2px; }
+.swh-jumps button {
+  min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--paper-hair);
+  background: var(--paper-card); color: var(--paper-ink); font-weight: 600; font-size: 0.8rem; line-height: 1; cursor: pointer;
+}
+.swh-sec { scroll-margin-top: 12px; }

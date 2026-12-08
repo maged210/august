@@ -11,7 +11,7 @@ const SEEN_KEY = "august.welcome.v1";
 
 const TOUR: { tab: string; line: string }[] = [
   { tab: "Today", line: "Swipe through trade ideas, your news and the Call It earnings game." },
-  { tab: "Flow", line: "The biggest options bets of the day and which way traders lean." },
+  { tab: "Options", line: "The biggest options bets of the day, which way traders lean, and a builder for your own trade." },
   { tab: "Markets", line: "Heat map, earnings coming up and the prices stocks gravitate to." },
   { tab: "Congress", line: "The stock trades members of Congress report." },
   { tab: "Me", line: "Your watchlist, Radar and alerts." },

@@ -51,3 +51,12 @@
 .sf-figs .down { color: var(--paper-down); }
 .sf-cost { margin: 2px 0 0; font-size: 0.75rem; color: var(--paper-mute); }
 @media (max-width: 380px) { .sf-figs { grid-template-columns: repeat(2, 1fr); } .sf-out { font-size: 0.6rem; } }
+
+/* REVIVAL P23 — the builder says what you'll get, then walks 4 numbered steps */
+.sf-what { margin: 2px 0 10px; font-size: 0.85rem; line-height: 1.4; color: var(--paper-mute); }
+.sf-step { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; font-weight: 600; font-size: 0.95rem; }
+.sf-step b {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px;
+  background: var(--paper-ink); color: var(--paper-card); font-size: 0.75rem;
+}
+.sf-results { margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--paper-hair); font-weight: 700; font-size: 0.95rem; }

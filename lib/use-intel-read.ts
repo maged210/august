@@ -24,7 +24,9 @@ export function useIntelRead<T>(endpoint: string, key: string, pollMs: number): 
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
+    let lastRun = Date.now();
     const run = async () => {
+      lastRun = Date.now();
       let res: Response | null = null;
       let body: unknown = null;
       try {
@@ -50,10 +52,21 @@ export function useIntelRead<T>(endpoint: string, key: string, pollMs: number): 
       }, pollMs);
     };
 
+    // REVIVAL P23: coming back to the app after a poll's worth of time
+    // reads again at once instead of waiting out the rest of the timer
+    const onShow = () => {
+      if (!alive || document.hidden || Date.now() - lastRun < pollMs) return;
+      if (timer) clearTimeout(timer);
+      void run();
+    };
     void run();
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
     return () => {
       alive = false;
       if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("focus", onShow);
     };
   }, [endpoint, key, pollMs]);
 
