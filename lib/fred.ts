@@ -46,6 +46,7 @@ export async function readMacro(): Promise<MacroRead> {
   const key = process.env.FRED_API_KEY?.trim();
   if (!key) return { ok: false, configured: false, reason: "the FRED key isn't set yet" };
   if (held && Date.now() - held.at < HOLD_MS) return { ok: true, rows: held.rows, asOf: held.at };
+  let why = "";
   const rows = await Promise.all(
     MACRO_SERIES.map(async (s) => {
       const u = new URL("https://api.stlouisfed.org/fred/series/observations");
@@ -56,15 +57,20 @@ export async function readMacro(): Promise<MacroRead> {
       u.searchParams.set("limit", "8");
       u.searchParams.set("units", s.units);
       try {
-        const res = await fetch(u, { cache: "no-store", signal: AbortSignal.timeout(6_000) });
-        return res.ok ? parseObservations(await res.json(), s) : null;
-      } catch {
+        const res = await fetch(u, { cache: "no-store", signal: AbortSignal.timeout(8_000) });
+        if (res.ok) return parseObservations(await res.json(), s);
+        // FRED's own error text (never contains the key), so a bad key shows as such
+        const msg = await res.text().then((t) => (JSON.parse(t) as { error_message?: string }).error_message ?? "").catch(() => "");
+        if (!why) why = `FRED said ${res.status}${msg ? `: ${msg.replace(/[a-z0-9]{32}/gi, "…").slice(0, 160)}` : ""}`;
+        return null;
+      } catch (e) {
+        if (!why) why = (e as Error)?.name === "TimeoutError" ? "FRED took too long" : "couldn't reach FRED";
         return null;
       }
     }),
   );
   const got = rows.filter((r): r is MacroRow => r !== null);
-  if (!got.length) return held ? { ok: true, rows: held.rows, asOf: held.at } : { ok: false, configured: true, reason: "FRED didn't answer" };
+  if (!got.length) return held ? { ok: true, rows: held.rows, asOf: held.at } : { ok: false, configured: true, reason: why || "FRED didn't answer" };
   held = { at: Date.now(), rows: got };
   return { ok: true, rows: got, asOf: held.at };
 }

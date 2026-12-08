@@ -41,7 +41,7 @@ export default function MacroCard() {
     };
   }, []);
 
-  if (load.state === "off" || load.state === "pending") return null;
+  if (load.state !== "ok") return null; // hidden when off, loading or FRED is down: no broken card for users
 
   return (
     <section className="td-card mc" aria-label="Rates and the economy">
@@ -56,7 +56,6 @@ export default function MacroCard() {
         ) : null}
       </div>
       <p className="td-what">The interest rates and economy numbers that move the whole market, with the last change.</p>
-      {load.state === "down" ? <p className="td-meta">Unavailable: {load.reason}.</p> : null}
       {load.state === "ok" ? (
         <>
           <ul className="mc-list">
